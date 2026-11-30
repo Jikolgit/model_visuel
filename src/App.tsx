@@ -1,11 +1,32 @@
 import { Canvas } from '@react-three/fiber'
+import { useProgress } from '@react-three/drei'
 import Scene from './components/Scene'
-import ProductPanel from './components/ProductPanel'
+
+function LoadingScreen() {
+  const { active, progress } = useProgress()
+  if (!active) return null
+
+  const value = Math.round(progress)
+  return (
+    <div className="loading" role="status" aria-live="polite">
+      <div className="loading-card">
+        <div className="loading-track">
+          <span className="loading-bar" style={{ width: `${value}%` }} />
+        </div>
+        <span className="loading-text">Chargement du modèle · {value} %</span>
+      </div>
+    </div>
+  )
+}
 
 export default function App() {
   return (
     <div className="app">
-      <Canvas shadows="percentage" dpr={[1, 2]} camera={{ position: [4, 3, 6], fov: 45 }}>
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 2]}
+        camera={{ position: [3.2, 1.9, 3.6], fov: 42 }}
+      >
         <Scene />
       </Canvas>
 
@@ -17,12 +38,12 @@ export default function App() {
         <span className="tag">Aperçu 3D interactif</span>
       </header>
 
-      <ProductPanel />
-
       <footer className="hint">
         <span><kbd>Glisser</kbd> tourner</span>
         <span><kbd>Molette</kbd> zoomer</span>
       </footer>
+
+      <LoadingScreen />
     </div>
   )
 }

@@ -31,24 +31,32 @@ Le site est servi sur http://localhost:5173.
 
 ```
 index.html
+public/
+  models/
+    moto_3/moto_3.glb       modèle autonome (texture embarquée)
+scripts/
+  pack_texture.py           injecte une texture palette dans un GLB (Blender headless)
 src/
   main.tsx                  point d'entrée React
-  App.tsx                   mise en page (Canvas + HUD)
+  App.tsx                   mise en page (Canvas + HUD + chargement)
   index.css                 styles globaux
   components/
-    Scene.tsx               scène 3D : lumières, cube, caméra orbitale
-    ProductPanel.tsx        fiche produit provisoire (prix, achat)
+    Scene.tsx               scène 3D : lumières, ombre, caméra orbitale
+    Model.tsx               chargement + normalisation du GLB
 ```
 
 ## Scène actuelle
 
-Un cube centré, éclairé en studio, avec ombre douce et caméra orbitale
-(glisser pour tourner, molette pour zoomer).
+Le modèle `moto_3` (7 887 triangles) est chargé depuis
+`public/models/moto_3/moto_3.glb`, recentré et posé sur le sol, avec ombre
+douce et caméra orbitale (glisser pour tourner, molette pour zoomer).
+
+La texture d'origine était une palette 99×99 ; elle est embarquée dans le GLB
+avec un filtrage `NEAREST` pour éviter le mélange entre les cases de couleur.
 
 ## Prochaines étapes
 
-- Remplacer le cube par le chargement de modèles `.glb` (`useGLTF`)
-- Sélecteur de modèles / catalogue
-- Fiche produit reliée aux données réelles du modèle
+- Catalogue de modèles (manifeste `catalog.json` + grille)
+- Fiche produit / prix reliés aux données du modèle
 - Paiement et livraison des fichiers après achat
 - Optimisation des assets (compression Draco / KTX2)
