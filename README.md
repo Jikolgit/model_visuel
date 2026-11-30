@@ -54,6 +54,11 @@ douce et caméra orbitale (glisser pour tourner, molette pour zoomer).
 La texture d'origine était une palette 99×99 ; elle est embarquée dans le GLB
 avec un filtrage `NEAREST` pour éviter le mélange entre les cases de couleur.
 
+La finition est un **chrome verni** (`MeshPhysicalMaterial`) : base métallique
+(`metalness 0.9`) + couche de vernis (`clearcoat 1`, `clearcoatRoughness 0.03`).
+Les reflets viennent d'un studio virtuel fait de bandes lumineuses
+(`Lightformer`), sans HDR à télécharger.
+
 ## Prochaines étapes
 
 - Catalogue de modèles (manifeste `catalog.json` + grille)

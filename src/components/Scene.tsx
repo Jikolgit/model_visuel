@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import Model from './Model'
+import StudioEnvironment from './StudioEnvironment'
 
 /**
  * Scène studio : le modèle est posé au centre, éclairé par une
@@ -12,8 +13,11 @@ export default function Scene() {
       <color attach="background" args={['#0a0d12']} />
       <fog attach="fog" args={['#0a0d12', 12, 24]} />
 
+      {/* Environnement studio : nécessaire aux reflets du chrome */}
+      <StudioEnvironment />
+
       {/* Éclairage studio */}
-      <ambientLight intensity={0.55} />
+      <ambientLight intensity={0.25} />
       <directionalLight
         position={[4, 6, 4]}
         intensity={2.2}
