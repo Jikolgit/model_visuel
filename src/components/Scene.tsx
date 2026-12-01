@@ -1,28 +1,21 @@
 import { Suspense } from 'react'
 import { OrbitControls } from '@react-three/drei'
-import Model, { type MaterialMode } from './Model'
+import Model, { type MaterialMode, type ModelId } from './Model'
 
-/** Éclairage identique à celui du jeu CTNRACER (src/main.js : hémisphère 1,2 + soleil 2 en (5, 10, 5)). */
-type SceneProps = { materialMode: MaterialMode; wireframe: boolean }
+/** Éclairage identique à celui du jeu CTNRACER. */
+type SceneProps = { modelId: ModelId; materialMode: MaterialMode; wireframe: boolean }
 
-export default function Scene({ materialMode, wireframe }: SceneProps) {
+export default function Scene({ modelId, materialMode, wireframe }: SceneProps) {
   return (
     <>
       <color attach="background" args={['#7a7f85']} />
       <fog attach="fog" args={['#7a7f85', 12, 24]} />
 
-      {/* Lumière ambiante diffuse : mêmes intensité et couleurs que dans le jeu. */}
       <hemisphereLight args={[0xffffff, 0x444444, 1.2]} />
-
-      {/* Lumière principale : même position et même intensité que dans le jeu. */}
-      <directionalLight
-        color={0xffffff}
-        intensity={2}
-        position={[5, 10, 5]}
-      />
+      <directionalLight color={0xffffff} intensity={2} position={[5, 10, 5]} />
 
       <Suspense fallback={null}>
-        <Model materialMode={materialMode} wireframe={wireframe} />
+        <Model key={modelId} modelId={modelId} materialMode={materialMode} wireframe={wireframe} />
       </Suspense>
 
       <OrbitControls
