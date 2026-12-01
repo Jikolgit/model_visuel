@@ -61,7 +61,7 @@ export default function App() {
           <select value={materialMode} onChange={(event) => setMaterialMode(event.target.value as MaterialMode)}>
             <option value="basic">MeshBasic</option>
             <option value="standard">MeshStandard</option>
-            <option value="toon">MeshToon</option>
+            <option value="toon">MeshToon</option>\n            <option value="matcap">MeshMatcap</option>
           </select>
         </label>
       </section>
