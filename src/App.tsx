@@ -21,6 +21,9 @@ function LoadingScreen() {
 }
 
 export default function App() {
+  const [wireframe, setWireframe] = useState(false)
+  const [materialMode, setMaterialMode] = useState<MaterialMode>('toon')
+
   return (
     <div className="app">
       <Canvas
