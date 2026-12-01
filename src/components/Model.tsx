@@ -1,39 +1,51 @@
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
-import { Box3, MeshBasicMaterial, Vector3 } from 'three'
+import {
+  Box3,
+  DataTexture,
+  MeshToonMaterial,
+  NearestFilter,
+  RedFormat,
+  Vector3,
+} from 'three'
 import type { Material, Mesh, MeshStandardMaterial } from 'three'
 
 export const MODEL_URL = '/models/moto_3/moto_3.glb'
 
-/**
- * Remplace les matériaux PBR du GLB par MeshBasicMaterial.
- * Les textures et propriétés visuelles compatibles sont conservées.
- * MeshBasicMaterial n'est pas affecté par les lumières de la scène.
- */
+// Même dégradé cartoon que CTNRACER : ombre, mi-ombre et lumière.
+const TONES = [130, 180, 220]
+const gradientMap = new DataTexture(
+  new Uint8Array(TONES),
+  TONES.length,
+  1,
+  RedFormat,
+)
+gradientMap.minFilter = NearestFilter
+gradientMap.magFilter = NearestFilter
+gradientMap.generateMipmaps = false
+gradientMap.needsUpdate = true
+
+/** Convertit les matériaux PBR du GLB en MeshToonMaterial, comme toToon() dans CTNRACER. */
 function buildMaterial(source: Material): Material {
   if (!(source instanceof MeshStandardMaterial)) return source
 
-  return new MeshBasicMaterial({
-    map: source.map,
+  return new MeshToonMaterial({
+    name: source.name,
     color: source.color.clone(),
-    alphaMap: source.alphaMap,
-    aoMap: source.aoMap,
-    side: source.side,
+    map: source.map,
+    emissive: source.emissive.clone(),
+    emissiveMap: source.emissiveMap,
     transparent: source.transparent,
     opacity: source.opacity,
+    side: source.side,
+    alphaMap: source.alphaMap,
     alphaTest: source.alphaTest,
     vertexColors: source.vertexColors,
     wireframe: source.wireframe,
-    toneMapped: source.toneMapped,
+    gradientMap,
   })
 }
 
-/**
- * Charge le modèle et le normalise :
- * - centré sur X/Z
- * - posé sur le sol
- * - matériaux MeshBasicMaterial, sans éclairage ni effet chromé
- */
 export default function Model() {
   const { scene } = useGLTF(MODEL_URL)
 
@@ -46,7 +58,6 @@ export default function Model() {
       mesh.receiveShadow = false
 
       const convert = (material: Material) => buildMaterial(material)
-
       mesh.material = Array.isArray(mesh.material)
         ? mesh.material.map(convert)
         : convert(mesh.material)
