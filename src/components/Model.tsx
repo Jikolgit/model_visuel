@@ -1,12 +1,17 @@
 import { useMemo } from 'react'
-import { useGLTF } from '@react-three/drei'
+import { useGLTF, useTexture } from '@react-three/drei'
 import {
   Box3, DataTexture, MeshBasicMaterial, MeshMatcapMaterial, MeshStandardMaterial, MeshToonMaterial,
   NearestFilter, RedFormat, RGBAFormat, RepeatWrapping, SRGBColorSpace, Vector3,
 } from 'three'
 import type { Material, Mesh } from 'three'
 
-export const MODEL_URL = '/models/moto_3/moto_3_0.glb'
+const MODEL_PATHS = {
+  moto_3: '/models/moto_3/moto_3_0.glb',
+  tricycle: '/models/moto_3/tricycle.glb',
+} as const
+
+export type ModelId = keyof typeof MODEL_PATHS
 export type MaterialMode = 'basic' | 'standard' | 'toon' | 'matcap'
 
 const TONES = [130, 180, 220]
@@ -15,7 +20,6 @@ gradientMap.minFilter = NearestFilter
 gradientMap.magFilter = NearestFilter
 gradientMap.generateMipmaps = false
 gradientMap.needsUpdate = true
-
 
 // Petite texture Matcap générée localement : aucun téléchargement externe nécessaire.
 function createMatcapTexture() {
@@ -55,24 +59,27 @@ function createMatcapTexture() {
 }
 
 const matcapTexture = createMatcapTexture()
-
-// Garde les matériaux d'origine pour permettre de changer de type à volonté.
 const originalMaterials = new WeakMap<Mesh, Material | Material[]>()
 
-function buildMaterial(source: Material, mode: MaterialMode, wireframe: boolean): Material {
+function buildMaterial(
+  source: Material,
+  mode: MaterialMode,
+  wireframe: boolean,
+  textureOverride?: ReturnType<typeof useTexture>,
+): Material {
   if (!(source instanceof MeshStandardMaterial)) return source.clone()
 
-  // Les UV de la moto dépassent [0, 1], comme dans CTNRACER.
-  if (source.map) {
-    source.map.wrapS = RepeatWrapping
-    source.map.wrapT = RepeatWrapping
-    source.map.needsUpdate = true
+  const map = textureOverride ?? source.map
+  if (map) {
+    map.wrapS = RepeatWrapping
+    map.wrapT = RepeatWrapping
+    map.needsUpdate = true
   }
 
   const common = {
     name: source.name,
     color: source.color.clone(),
-    map: source.map,
+    map,
     transparent: source.transparent,
     opacity: source.opacity,
     side: source.side,
@@ -112,10 +119,13 @@ function buildMaterial(source: Material, mode: MaterialMode, wireframe: boolean)
   })
 }
 
-type ModelProps = { materialMode: MaterialMode; wireframe: boolean }
+type ModelProps = { modelId: ModelId; materialMode: MaterialMode; wireframe: boolean }
 
-export default function Model({ materialMode, wireframe }: ModelProps) {
-  const { scene } = useGLTF(MODEL_URL)
+export default function Model({ modelId, materialMode, wireframe }: ModelProps) {
+  const { scene } = useGLTF(MODEL_PATHS[modelId])
+  const tricycleTexture = useTexture('/models/moto_3/tricycle_txt.jpg')
+
+  tricycleTexture.colorSpace = SRGBColorSpace
 
   useMemo(() => {
     scene.traverse((object) => {
@@ -128,16 +138,18 @@ export default function Model({ materialMode, wireframe }: ModelProps) {
         originalMaterials.set(mesh, mesh.material as Material | Material[])
       }
       const original = originalMaterials.get(mesh)!
-      const convert = (material: Material) => buildMaterial(material, materialMode, wireframe)
+      const textureOverride = modelId === 'tricycle' ? tricycleTexture : undefined
+      const convert = (material: Material) =>
+        buildMaterial(material, materialMode, wireframe, textureOverride)
       mesh.material = Array.isArray(original) ? original.map(convert) : convert(original)
     })
 
     const box = new Box3().setFromObject(scene)
     const center = box.getCenter(new Vector3())
     scene.position.set(-center.x, -box.min.y, -center.z)
-  }, [scene, materialMode, wireframe])
+  }, [scene, modelId, materialMode, wireframe, tricycleTexture])
 
   return <primitive object={scene} />
 }
 
-useGLTF.preload(MODEL_URL)
+Object.values(MODEL_PATHS).forEach((path) => useGLTF.preload(path))
