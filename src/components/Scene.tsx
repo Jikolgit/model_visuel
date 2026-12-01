@@ -10,8 +10,8 @@ import StudioEnvironment from './StudioEnvironment'
 export default function Scene() {
   return (
     <>
-      <color attach="background" args={['#0a0d12']} />
-      <fog attach="fog" args={['#0a0d12', 12, 24]} />
+      <color attach="background" args={['#7a7f85']} />
+      <fog attach="fog" args={['#7a7f85', 12, 24]} />
 
       {/* Environnement studio : nécessaire aux reflets du chrome */}
       <StudioEnvironment />

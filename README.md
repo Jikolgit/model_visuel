@@ -53,6 +53,7 @@ Un panneau **Leva** (en bas à droite) permet d'ajuster la finition chrome en di
 
 | Réglage | Effet |
 |---|---|
+| Activer le chrome | désactive l'effet : le mesh chromé repasse en peinture satinée (les autres curseurs sont masqués) |
 | Intensité | 0 = peinture satinée, 1 = chrome complet |
 | Rugosité | netteté des reflets (plus bas = miroir) |
 | Reflets | intensité de la carte d'environnement |
@@ -62,6 +63,7 @@ Un panneau **Leva** (en bas à droite) permet d'ajuster la finition chrome en di
 Le modèle `moto_3` (7 887 triangles) est chargé depuis
 `public/models/moto_3/moto_3.glb`, recentré et posé sur le sol, avec ombre
 douce et caméra orbitale (glisser pour tourner, molette pour zoomer).
+Le fond est un gris studio (`#7a7f85`), identique à la couleur du brouillard.
 
 La texture d'origine était une palette 99×99 ; elle est embarquée dans le GLB
 avec un filtrage `NEAREST` pour éviter le mélange entre les cases de couleur.

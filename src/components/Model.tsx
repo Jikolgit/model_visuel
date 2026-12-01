@@ -80,7 +80,8 @@ export default function Model() {
   const { scene } = useGLTF(MODEL_URL)
   const chromeMaterials = useRef<MeshPhysicalMaterial[]>([])
 
-  const { intensity, roughness, envMapIntensity } = useControls('Chrome', {
+  const { enabled, intensity, roughness, envMapIntensity } = useControls('Chrome', {
+    enabled: { value: true, label: 'Activer le chrome' },
     intensity: {
       value: 1,
       min: 0,
@@ -88,14 +89,23 @@ export default function Model() {
       step: 0.01,
       label: 'Intensité',
       hint: '0 = peinture satinée, 1 = chrome complet',
+      render: (get) => get('Chrome.enabled'),
     },
-    roughness: { value: CHROME.roughness, min: 0.02, max: 0.6, step: 0.01, label: 'Rugosité' },
+    roughness: {
+      value: CHROME.roughness,
+      min: 0.02,
+      max: 0.6,
+      step: 0.01,
+      label: 'Rugosité',
+      render: (get) => get('Chrome.enabled'),
+    },
     envMapIntensity: {
       value: CHROME.envMapIntensity,
       min: 0.2,
       max: 4,
       step: 0.05,
       label: 'Reflets',
+      render: (get) => get('Chrome.enabled'),
     },
   })
 
@@ -130,9 +140,10 @@ export default function Model() {
     scene.position.set(-center.x, -box.min.y, -center.z)
   }, [scene])
 
-  // Mise à jour en direct des matériaux chromés quand on bouge les curseurs
+  // Mise à jour en direct des matériaux chromés quand on bouge les curseurs.
+  // Chrome désactivé = on retombe sur la peinture satinée (t = 0).
   useEffect(() => {
-    const t = intensity
+    const t = enabled ? intensity : 0
     for (const material of chromeMaterials.current) {
       material.metalness = MathUtils.lerp(PAINT.metalness, CHROME.metalness, t)
       material.roughness = MathUtils.lerp(PAINT.roughness, roughness, t)
@@ -144,7 +155,7 @@ export default function Model() {
       )
       material.envMapIntensity = MathUtils.lerp(PAINT.envMapIntensity, envMapIntensity, t)
     }
-  }, [intensity, roughness, envMapIntensity])
+  }, [enabled, intensity, roughness, envMapIntensity])
 
   return <primitive object={scene} />
 }
