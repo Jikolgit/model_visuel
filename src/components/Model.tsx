@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useGLTF, useTexture } from '@react-three/drei'
 import {
-  Box3, DataTexture, MeshBasicMaterial, MeshMatcapMaterial, MeshStandardMaterial, MeshToonMaterial,
+  Box3, ClampToEdgeWrapping, DataTexture, MeshBasicMaterial, MeshMatcapMaterial, MeshStandardMaterial, MeshToonMaterial,
   NearestFilter, RedFormat, RGBAFormat, RepeatWrapping, SRGBColorSpace, Vector3,
 } from 'three'
 import type { Material, Mesh, Texture } from 'three'
@@ -125,7 +125,16 @@ export default function Model({ modelId, materialMode, wireframe }: ModelProps) 
   const { scene } = useGLTF(MODEL_PATHS[modelId])
   const tricycleTexture = useTexture('/models/moto_3/tricycle_txt.jpg')
 
+  // La texture du tricycle est une petite palette UV : conserver les pixels nets,
+  // ne pas répéter l'image hors de ses limites et respecter l'orientation glTF.
   tricycleTexture.colorSpace = SRGBColorSpace
+  tricycleTexture.flipY = false
+  tricycleTexture.wrapS = ClampToEdgeWrapping
+  tricycleTexture.wrapT = ClampToEdgeWrapping
+  tricycleTexture.magFilter = NearestFilter
+  tricycleTexture.minFilter = NearestFilter
+  tricycleTexture.generateMipmaps = false
+  tricycleTexture.needsUpdate = true
 
   useMemo(() => {
     scene.traverse((object) => {
