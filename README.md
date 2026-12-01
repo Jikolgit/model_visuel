@@ -53,10 +53,11 @@ Un panneau **Leva** (en bas à droite) permet d'ajuster la finition chrome en di
 
 | Réglage | Effet |
 |---|---|
-| Activer le chrome | désactive l'effet : le mesh chromé repasse en peinture satinée (les autres curseurs sont masqués) |
-| Intensité | 0 = peinture satinée, 1 = chrome complet |
-| Rugosité | netteté des reflets (plus bas = miroir) |
-| Reflets | intensité de la carte d'environnement |
+| **Lumière → Intensité** | 0 = lumières directes éteintes (les reflets restent), 1 = réglage d'origine, 2 = lumière doublée |
+| **Chrome → Activer le chrome** | désactive l'effet : le mesh chromé repasse en peinture satinée (les autres curseurs sont masqués) |
+| Chrome → Intensité | 0 = peinture satinée, 1 = chrome complet |
+| Chrome → Rugosité | netteté des reflets (plus bas = miroir) |
+| Chrome → Reflets | intensité de la carte d'environnement |
 
 ## Scène actuelle
 
