@@ -3,7 +3,9 @@ import { OrbitControls } from '@react-three/drei'
 import Model, { type MaterialMode } from './Model'
 
 /** Éclairage identique à celui du jeu CTNRACER (src/main.js : hémisphère 1,2 + soleil 2 en (5, 10, 5)). */
-type SceneProps = { materialMode: MaterialMode; wireframe: boolean }\n\nexport default function Scene({ materialMode, wireframe }: SceneProps) {
+type SceneProps = { materialMode: MaterialMode; wireframe: boolean }
+
+export default function Scene({ materialMode, wireframe }: SceneProps) {
   return (
     <>
       <color attach="background" args={['#7a7f85']} />
