@@ -12,7 +12,7 @@ import {
 } from 'three'
 import type { Material, Mesh } from 'three'
 
-export const MODEL_URL = '/models/moto_3/moto_3.glb'
+export const MODEL_URL = '/models/moto_3/moto_3_0.glb'
 
 // Même dégradé cartoon que CTNRACER : ombre, mi-ombre et lumière.
 const TONES = [130, 180, 220]
