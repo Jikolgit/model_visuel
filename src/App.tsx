@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber'
-import { useState } from 'react'\nimport type { MaterialMode } from './components/Model'
+import { useState } from 'react'
+import type { MaterialMode } from './components/Model'
 import { useProgress } from '@react-three/drei'
 import Scene from './components/Scene'
 
