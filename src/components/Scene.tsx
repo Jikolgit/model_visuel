@@ -2,15 +2,19 @@ import { Suspense } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import Model from './Model'
 
-/**
- * Scène sans éclairage : MeshBasicMaterial affiche directement
- * les couleurs et textures du modèle sans dépendre des lumières.
- */
+/** Éclairage identique aux grandes lignes de celui de CTNRACER pour le rendu toon. */
 export default function Scene() {
   return (
     <>
       <color attach="background" args={['#7a7f85']} />
       <fog attach="fog" args={['#7a7f85', 12, 24]} />
+
+      <hemisphereLight args={[0xffffff, 0x444444, 1.2]} />
+      <directionalLight
+        color={0xffffff}
+        intensity={2}
+        position={[5, 10, 5]}
+      />
 
       <Suspense fallback={null}>
         <Model />
