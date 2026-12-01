@@ -1,30 +1,38 @@
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
-import { Box3, MeshStandardMaterial, Vector3 } from 'three'
-import type { Material, Mesh } from 'three'
+import { Box3, MeshBasicMaterial, Vector3 } from 'three'
+import type { Material, Mesh, MeshStandardMaterial } from 'three'
 
 export const MODEL_URL = '/models/moto_3/moto_3.glb'
 
 /**
- * Convertit les matériaux PBR du modèle en MeshStandardMaterial.
- * Les textures et les propriétés standard (couleur, métallicité,
- * rugosité, normales, transparence...) sont conservées.
- * Les propriétés spécifiques à MeshPhysicalMaterial, comme le clearcoat,
- * ne sont pas reprises.
+ * Remplace les matériaux PBR du GLB par MeshBasicMaterial.
+ * Les textures et propriétés visuelles compatibles sont conservées.
+ * MeshBasicMaterial n'est pas affecté par les lumières de la scène.
  */
 function buildMaterial(source: Material): Material {
-  if (source instanceof MeshStandardMaterial) {
-    return new MeshStandardMaterial().copy(source)
-  }
+  if (!(source instanceof MeshStandardMaterial)) return source
 
-  return source
+  return new MeshBasicMaterial({
+    map: source.map,
+    color: source.color.clone(),
+    alphaMap: source.alphaMap,
+    aoMap: source.aoMap,
+    side: source.side,
+    transparent: source.transparent,
+    opacity: source.opacity,
+    alphaTest: source.alphaTest,
+    vertexColors: source.vertexColors,
+    wireframe: source.wireframe,
+    toneMapped: source.toneMapped,
+  })
 }
 
 /**
  * Charge le modèle et le normalise :
  * - centré sur X/Z
  * - posé sur le sol
- * - matériaux MeshStandardMaterial, sans finition chromée
+ * - matériaux MeshBasicMaterial, sans éclairage ni effet chromé
  */
 export default function Model() {
   const { scene } = useGLTF(MODEL_URL)
@@ -34,8 +42,8 @@ export default function Model() {
       const mesh = object as Mesh
       if (!mesh.isMesh) return
 
-      mesh.castShadow = true
-      mesh.receiveShadow = true
+      mesh.castShadow = false
+      mesh.receiveShadow = false
 
       const convert = (material: Material) => buildMaterial(material)
 
