@@ -4,7 +4,7 @@ import {
   Box3, DataTexture, MeshBasicMaterial, MeshMatcapMaterial, MeshStandardMaterial, MeshToonMaterial,
   NearestFilter, RedFormat, RGBAFormat, RepeatWrapping, SRGBColorSpace, Vector3,
 } from 'three'
-import type { Material, Mesh } from 'three'
+import type { Material, Mesh, Texture } from 'three'
 
 const MODEL_PATHS = {
   moto_3: '/models/moto_3/moto_3_0.glb',
@@ -65,7 +65,7 @@ function buildMaterial(
   source: Material,
   mode: MaterialMode,
   wireframe: boolean,
-  textureOverride?: ReturnType<typeof useTexture>,
+  textureOverride?: Texture,
 ): Material {
   if (!(source instanceof MeshStandardMaterial)) return source.clone()
 
