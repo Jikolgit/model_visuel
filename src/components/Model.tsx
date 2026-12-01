@@ -3,12 +3,13 @@ import { useGLTF } from '@react-three/drei'
 import {
   Box3,
   DataTexture,
+  MeshStandardMaterial,
   MeshToonMaterial,
   NearestFilter,
   RedFormat,
   Vector3,
 } from 'three'
-import type { Material, Mesh, MeshStandardMaterial } from 'three'
+import type { Material, Mesh } from 'three'
 
 export const MODEL_URL = '/models/moto_3/moto_3.glb'
 
