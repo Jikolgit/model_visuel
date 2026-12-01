@@ -7,6 +7,7 @@ import {
   MeshToonMaterial,
   NearestFilter,
   RedFormat,
+  RepeatWrapping,
   Vector3,
 } from 'three'
 import type { Material, Mesh } from 'three'
@@ -29,6 +30,15 @@ gradientMap.needsUpdate = true
 /** Convertit les matériaux PBR du GLB en MeshToonMaterial, comme toToon() dans CTNRACER. */
 function buildMaterial(source: Material): Material {
   if (!(source instanceof MeshStandardMaterial)) return source
+
+  // CTNRACER répète la texture (motoAtlas : RepeatWrapping) car les UV de la moto
+  // dépassent [0, 1]. Le GLB l'exporte en CLAMP_TO_EDGE : sans ce réglage, les zones
+  // hors de [0, 1] prennent la couleur du bord de la texture.
+  if (source.map) {
+    source.map.wrapS = RepeatWrapping
+    source.map.wrapT = RepeatWrapping
+    source.map.needsUpdate = true
+  }
 
   return new MeshToonMaterial({
     name: source.name,

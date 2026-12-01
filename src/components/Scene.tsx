@@ -2,28 +2,21 @@ import { Suspense } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import Model from './Model'
 
-/** Éclairage repris du visualisateur /modeles de CTNRACER. */
+/** Éclairage identique à celui du jeu CTNRACER (src/main.js : hémisphère 1,2 + soleil 2 en (5, 10, 5)). */
 export default function Scene() {
   return (
     <>
       <color attach="background" args={['#7a7f85']} />
       <fog attach="fog" args={['#7a7f85', 12, 24]} />
 
-      {/* Lumière ambiante diffuse : même intensité et mêmes couleurs que CTNRACER. */}
+      {/* Lumière ambiante diffuse : mêmes intensité et couleurs que dans le jeu. */}
       <hemisphereLight args={[0xffffff, 0x444444, 1.2]} />
 
-      {/* Lumière principale : même position et même intensité que le visualisateur CTNRACER. */}
+      {/* Lumière principale : même position et même intensité que dans le jeu. */}
       <directionalLight
         color={0xffffff}
         intensity={2}
-        position={[3, 6, 4]}
-      />
-
-      {/* Lumière secondaire de remplissage : éclaire les faces moins exposées. */}
-      <directionalLight
-        color={0xffffff}
-        intensity={0.6}
-        position={[-4, 2, -3]}
+        position={[5, 10, 5]}
       />
 
       <Suspense fallback={null}>
