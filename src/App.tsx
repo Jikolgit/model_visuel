@@ -51,7 +51,6 @@ export default function App() {
       <LoadingScreen />
 
       <section className="model-gui" aria-label="Réglages du modèle 3D">
-        <div className="gui-heading"><span className="gui-indicator" />Rendu 3D</div>
         <label className="wireframe-control">
           <input type="checkbox" checked={wireframe} onChange={(event) => setWireframe(event.target.checked)} />
           <span className="custom-check" />
