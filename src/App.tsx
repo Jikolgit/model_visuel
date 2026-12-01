@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { Leva } from 'leva'
+import { useState } from 'react'\nimport type { MaterialMode } from './components/Model'
 import { useProgress } from '@react-three/drei'
 import Scene from './components/Scene'
 
@@ -28,7 +28,7 @@ export default function App() {
         dpr={[1, 2]}
         camera={{ position: [3.2, 1.9, 3.6], fov: 42 }}
       >
-        <Scene />
+        <Scene materialMode={materialMode} wireframe={wireframe} />
       </Canvas>
 
       <header className="topbar">
@@ -46,9 +46,22 @@ export default function App() {
 
       <LoadingScreen />
 
-      <div className="leva-host">
-        <Leva fill titleBar={{ title: 'Finition chrome' }} />
-      </div>
+      <section className="model-gui" aria-label="Réglages du modèle 3D">
+        <div className="gui-heading"><span className="gui-indicator" />Rendu 3D</div>
+        <label className="wireframe-control">
+          <input type="checkbox" checked={wireframe} onChange={(event) => setWireframe(event.target.checked)} />
+          <span className="custom-check" />
+          Wireframe
+        </label>
+        <label className="material-control">
+          <span>Matériau</span>
+          <select value={materialMode} onChange={(event) => setMaterialMode(event.target.value as MaterialMode)}>
+            <option value="basic">MeshBasic</option>
+            <option value="standard">MeshStandard</option>
+            <option value="toon">MeshToon</option>
+          </select>
+        </label>
+      </section>
     </div>
   )
 }
