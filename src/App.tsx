@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { useState } from 'react'
-import type { MaterialMode } from './components/Model'
+import type { MaterialMode, ModelId } from './components/Model'
 import { useProgress } from '@react-three/drei'
 import Scene from './components/Scene'
 
@@ -24,6 +24,7 @@ function LoadingScreen() {
 export default function App() {
   const [wireframe, setWireframe] = useState(false)
   const [materialMode, setMaterialMode] = useState<MaterialMode>('toon')
+  const [modelId, setModelId] = useState<ModelId>('moto_3')
 
   return (
     <div className="app">
@@ -32,7 +33,7 @@ export default function App() {
         dpr={[1, 2]}
         camera={{ position: [3.2, 1.9, 3.6], fov: 42 }}
       >
-        <Scene materialMode={materialMode} wireframe={wireframe} />
+        <Scene modelId={modelId} materialMode={materialMode} wireframe={wireframe} />
       </Canvas>
 
       <header className="topbar">
@@ -51,6 +52,25 @@ export default function App() {
       <LoadingScreen />
 
       <section className="model-gui" aria-label="Réglages du modèle 3D">
+        <div className="model-switcher" role="group" aria-label="Choisir un modèle">
+          <button
+            type="button"
+            className={modelId === 'moto_3' ? 'model-button active' : 'model-button'}
+            aria-pressed={modelId === 'moto_3'}
+            onClick={() => setModelId('moto_3')}
+          >
+            Moto 3
+          </button>
+          <button
+            type="button"
+            className={modelId === 'tricycle' ? 'model-button active' : 'model-button'}
+            aria-pressed={modelId === 'tricycle'}
+            onClick={() => setModelId('tricycle')}
+          >
+            Tricycle
+          </button>
+        </div>
+
         <label className="wireframe-control">
           <input type="checkbox" checked={wireframe} onChange={(event) => setWireframe(event.target.checked)} />
           <span className="custom-check" />
