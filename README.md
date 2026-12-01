@@ -9,6 +9,7 @@ avant de l'acheter.
 - **React + TypeScript**
 - **Three.js** via **React Three Fiber** (`@react-three/fiber`)
 - **drei** — contrôles orbitaux, ombres de contact, helpers (`@react-three/drei`)
+- **Leva** — panneau de réglages en direct (`leva`)
 
 ## Démarrer
 
@@ -42,8 +43,19 @@ src/
   index.css                 styles globaux
   components/
     Scene.tsx               scène 3D : lumières, ombre, caméra orbitale
-    Model.tsx               chargement + normalisation du GLB
+    Model.tsx               chargement + normalisation du GLB + réglages chrome
+    StudioEnvironment.tsx   studio virtuel (Lightformer) pour les reflets
 ```
+
+## Réglages (GUI)
+
+Un panneau **Leva** (en bas à droite) permet d'ajuster la finition chrome en direct :
+
+| Réglage | Effet |
+|---|---|
+| Intensité | 0 = peinture satinée, 1 = chrome complet |
+| Rugosité | netteté des reflets (plus bas = miroir) |
+| Reflets | intensité de la carte d'environnement |
 
 ## Scène actuelle
 

@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber'
+import { Leva } from 'leva'
 import { useProgress } from '@react-three/drei'
 import Scene from './components/Scene'
 
@@ -44,6 +45,10 @@ export default function App() {
       </footer>
 
       <LoadingScreen />
+
+      <div className="leva-host">
+        <Leva fill titleBar={{ title: 'Finition chrome' }} />
+      </div>
     </div>
   )
 }

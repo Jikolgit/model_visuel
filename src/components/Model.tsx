@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
-import { Box3, MeshPhysicalMaterial, Vector3 } from 'three'
+import { useControls } from 'leva'
+import { Box3, MathUtils, MeshPhysicalMaterial, Vector3 } from 'three'
 import type { Material, Mesh, MeshStandardMaterial, Object3D } from 'three'
 
 export const MODEL_URL = '/models/moto_3/moto_3.glb'
@@ -25,7 +26,7 @@ const CHROME: Finish = {
   envMapIntensity: 2.4,
 }
 
-/** Reste de la moto : peinture classique, légèrement satinée. */
+/** Peinture satinée : état du mesh chromé quand l'intensité est à 0. */
 const PAINT: Finish = {
   metalness: 0.05,
   roughness: 0.5,
@@ -42,7 +43,7 @@ function nameChain(object: Object3D) {
   return names.join(' ')
 }
 
-function toFinish(source: Material, finish: Finish): Material {
+function buildMaterial(source: Material, finish: Finish): Material {
   const base = source as MeshStandardMaterial
   if (!('metalness' in base)) return source
 
@@ -57,30 +58,50 @@ function toFinish(source: Material, finish: Finish): Material {
     alphaTest: base.alphaTest,
     vertexColors: base.vertexColors,
     flatShading: base.flatShading,
+    metalness: finish.metalness,
+    roughness: finish.roughness,
+    clearcoat: finish.clearcoat,
+    clearcoatRoughness: finish.clearcoatRoughness,
+    envMapIntensity: finish.envMapIntensity,
   })
 
   if (base.normalMap) material.normalScale.copy(base.normalScale)
-
-  material.metalness = finish.metalness
-  material.roughness = finish.roughness
-  material.clearcoat = finish.clearcoat
-  material.clearcoatRoughness = finish.clearcoatRoughness
-  material.envMapIntensity = finish.envMapIntensity
   material.needsUpdate = true
   return material
 }
 
 /**
  * Charge le modèle et le normalise :
- * - centré sur X/Z
- * - posé sur le sol (bas du bounding box à y = 0)
- * - ombres activées sur tous les meshes
- * - chrome sur `moto_3_body_chrom`, peinture satinée ailleurs
+ * - centré sur X/Z, posé sur le sol
+ * - chrome sur `moto_3_body_chrom`, peinture ailleurs
+ * - l'intensité du chrome est réglable dans le panneau « Chrome »
  */
 export default function Model() {
   const { scene } = useGLTF(MODEL_URL)
+  const chromeMaterials = useRef<MeshPhysicalMaterial[]>([])
+
+  const { intensity, roughness, envMapIntensity } = useControls('Chrome', {
+    intensity: {
+      value: 1,
+      min: 0,
+      max: 1,
+      step: 0.01,
+      label: 'Intensité',
+      hint: '0 = peinture satinée, 1 = chrome complet',
+    },
+    roughness: { value: CHROME.roughness, min: 0.02, max: 0.6, step: 0.01, label: 'Rugosité' },
+    envMapIntensity: {
+      value: CHROME.envMapIntensity,
+      min: 0.2,
+      max: 4,
+      step: 0.05,
+      label: 'Reflets',
+    },
+  })
 
   useMemo(() => {
+    chromeMaterials.current = []
+
     scene.traverse((object) => {
       const mesh = object as Mesh
       if (!mesh.isMesh) return
@@ -90,15 +111,40 @@ export default function Model() {
 
       mesh.castShadow = true
       mesh.receiveShadow = true
+
+      const convert = (material: Material) => {
+        const built = buildMaterial(material, finish)
+        if (isChrome && built instanceof MeshPhysicalMaterial) {
+          chromeMaterials.current.push(built)
+        }
+        return built
+      }
+
       mesh.material = Array.isArray(mesh.material)
-        ? mesh.material.map((material) => toFinish(material, finish))
-        : toFinish(mesh.material, finish)
+        ? mesh.material.map(convert)
+        : convert(mesh.material)
     })
 
     const box = new Box3().setFromObject(scene)
     const center = box.getCenter(new Vector3())
     scene.position.set(-center.x, -box.min.y, -center.z)
   }, [scene])
+
+  // Mise à jour en direct des matériaux chromés quand on bouge les curseurs
+  useEffect(() => {
+    const t = intensity
+    for (const material of chromeMaterials.current) {
+      material.metalness = MathUtils.lerp(PAINT.metalness, CHROME.metalness, t)
+      material.roughness = MathUtils.lerp(PAINT.roughness, roughness, t)
+      material.clearcoat = MathUtils.lerp(PAINT.clearcoat, CHROME.clearcoat, t)
+      material.clearcoatRoughness = MathUtils.lerp(
+        PAINT.clearcoatRoughness,
+        CHROME.clearcoatRoughness,
+        t,
+      )
+      material.envMapIntensity = MathUtils.lerp(PAINT.envMapIntensity, envMapIntensity, t)
+    }
+  }, [intensity, roughness, envMapIntensity])
 
   return <primitive object={scene} />
 }
