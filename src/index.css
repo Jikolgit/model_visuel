@@ -152,6 +152,11 @@ body {
 }
 
 /* ---- Mini GUI du modèle ---- */
+.model-switcher { display:flex; align-items:center; gap:.35rem; padding-right:1rem; border-right:1px solid rgba(148,163,184,.2); }
+.model-button { padding:.48rem .8rem; border:1px solid rgba(148,163,184,.22); border-radius:8px; background:rgba(23,31,45,.8); color:#aebbd0; font:inherit; cursor:pointer; transition:background .18s ease, border-color .18s ease, color .18s ease; }
+.model-button:hover { border-color:rgba(138,164,255,.65); color:#e7ecf5; }
+.model-button.active { border-color:#8aa4ff; background:rgba(113,140,255,.2); color:#e7ecf5; }
+.model-button:focus-visible { outline:2px solid #b9c8ff; outline-offset:2px; }
 .model-gui {
   position: absolute; z-index: 5; left: 50%; bottom: 1.15rem;
   transform: translateX(-50%); display: flex; align-items: center; gap: 1.1rem;
@@ -195,6 +200,19 @@ body {
     gap: .8rem .65rem;
     padding: .8rem .85rem;
     font-size: .76rem;
+  }
+
+  .model-switcher {
+    grid-column: 1 / -1;
+    justify-content: center;
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .model-button {
+    flex: 1;
+    max-width: 180px;
+    padding: .6rem .7rem;
   }
 
   .gui-heading {
