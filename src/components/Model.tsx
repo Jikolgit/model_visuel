@@ -84,7 +84,11 @@ function buildMaterial(source: Material, mode: MaterialMode, wireframe: boolean)
 
   if (mode === 'basic') return new MeshBasicMaterial(common)
 
-  if (mode === 'matcap') {\n    return new MeshMatcapMaterial({ ...common, matcap: matcapTexture })\n  }\n\n  if (mode === 'standard') {
+  if (mode === 'matcap') {
+    return new MeshMatcapMaterial({ ...common, matcap: matcapTexture })
+  }
+
+  if (mode === 'standard') {
     return new MeshStandardMaterial({
       ...common,
       emissive: source.emissive.clone(),
