@@ -79,11 +79,11 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={modelId === 'motorcycle' ? 'model-button active' : 'model-button'}
-            aria-pressed={modelId === 'motorcycle'}
-            onClick={() => setModelId('motorcycle')}
+            className={modelId === 'portal' ? 'model-button active' : 'model-button'}
+            aria-pressed={modelId === 'portal'}
+            onClick={() => setModelId('portal')}
           >
-            Moto low-poly
+            Portail
           </button>
         </div>
 
