@@ -51,7 +51,7 @@ const fragmentShader = `
     float d = roundedBox(p, vec2(0.39, 0.47), 0.12);
     float inner = 1.0 - smoothstep(-0.008, 0.012, d);
     float outer = 1.0 - smoothstep(0.025, 0.075, d);
-    float rim = smoothstep(0.012, -0.018, d) * outer;
+    float rim = 1.0 - smoothstep(-0.018, 0.012, d) * outer;
 
     vec2 flowUv = p * vec2(3.0, 3.8);
     float t = uTime * 0.16;
@@ -69,7 +69,7 @@ const fragmentShader = `
     vec3 energy = mix(deep, emerald, smoothstep(0.18, 0.78, clouds));
     energy = mix(energy, lime, smoothstep(0.62, 0.88, veins) * 0.72);
     energy = mix(energy, cyan, smoothstep(0.72, 0.96, warp) * 0.58);
-    float centerShade = smoothstep(0.72, 0.05, length(p * vec2(0.9, 0.75)));
+    float centerShade = 1.0 - smoothstep(0.05, 0.72, length(p * vec2(0.9, 0.75)));
     energy += vec3(0.025, 0.13, 0.035) * centerShade;
     energy *= 0.78 + pulse * 0.22;
 
