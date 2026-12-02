@@ -11,7 +11,7 @@ const MODEL_PATHS = {
   tricycle: '/models/moto_3/tricycle.glb',
 } as const
 
-export type ModelId = keyof typeof MODEL_PATHS
+export type ModelId = keyof typeof MODEL_PATHS | 'cube'
 export type MaterialMode = 'basic' | 'standard' | 'toon' | 'matcap'
 
 const TONES = [130, 180, 220]
@@ -122,7 +122,7 @@ function buildMaterial(
 type ModelProps = { modelId: ModelId; materialMode: MaterialMode; wireframe: boolean }
 
 export default function Model({ modelId, materialMode, wireframe }: ModelProps) {
-  const { scene } = useGLTF(MODEL_PATHS[modelId])
+  const { scene } = useGLTF(MODEL_PATHS[modelId as keyof typeof MODEL_PATHS])
   const tricycleTexture = useTexture('/models/moto_3/tricycle_txt.jpg')
 
   // La texture du tricycle est une petite palette UV : conserver les pixels nets,
