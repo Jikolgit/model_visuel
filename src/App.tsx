@@ -25,6 +25,8 @@ export default function App() {
   const [wireframe, setWireframe] = useState(false)
   const [materialMode, setMaterialMode] = useState<MaterialMode>('toon')
   const [modelId, setModelId] = useState<ModelId>('moto_3')
+  const [lightsEnabled, setLightsEnabled] = useState(true)
+  const [lightDebug, setLightDebug] = useState(false)
 
   return (
     <div className="app">
@@ -33,7 +35,13 @@ export default function App() {
         dpr={[1, 2]}
         camera={{ position: [3.2, 1.9, 3.6], fov: 42 }}
       >
-        <Scene modelId={modelId} materialMode={materialMode} wireframe={wireframe} />
+        <Scene
+          modelId={modelId}
+          materialMode={materialMode}
+          wireframe={wireframe}
+          lightsEnabled={lightsEnabled}
+          lightDebug={lightDebug}
+        />
       </Canvas>
 
       <header className="topbar">
@@ -75,6 +83,16 @@ export default function App() {
           <input type="checkbox" checked={wireframe} onChange={(event) => setWireframe(event.target.checked)} />
           <span className="custom-check" />
           Wireframe
+        </label>
+        <label className="wireframe-control">
+          <input type="checkbox" checked={lightsEnabled} onChange={(event) => setLightsEnabled(event.target.checked)} />
+          <span className="custom-check" />
+          Lumières
+        </label>
+        <label className="wireframe-control">
+          <input type="checkbox" checked={lightDebug} onChange={(event) => setLightDebug(event.target.checked)} disabled={!lightsEnabled} />
+          <span className="custom-check" />
+          Debug lumières
         </label>
         <label className="material-control">
           <span>Matériau</span>
