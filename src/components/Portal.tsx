@@ -3,92 +3,52 @@ import { useFrame } from '@react-three/fiber'
 import { ShaderMaterial } from 'three'
 
 const vertexShader = `
-  varying vec2 vUv;
+  varying vec2 vLocal;
   void main() {
-    vUv = uv;
+    vLocal = (uv - 0.5) * vec2(2.35, 3.1);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `
 
 const fragmentShader = `
   uniform float uTime;
-  varying vec2 vUv;
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-      f.y
-    );
-  }
-
-  float fbm(vec2 p) {
-    float value = 0.0;
-    float amplitude = 0.5;
-    for (int i = 0; i < 5; i++) {
-      value += noise(p) * amplitude;
-      p *= 2.03;
-      amplitude *= 0.5;
-    }
-    return value;
-  }
-
-  // Signed distance to a rounded rectangle.
-  float roundedBox(vec2 p, vec2 halfSize, float radius) {
-    vec2 q = abs(p) - halfSize + radius;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-  }
+  varying vec2 vLocal;
 
   void main() {
-    vec2 p = (vUv - 0.5) * vec2(1.0, 1.0);
-    float d = roundedBox(p, vec2(0.39, 0.47), 0.12);
-    float inner = 1.0 - smoothstep(-0.008, 0.012, d);
-    float outer = 1.0 - smoothstep(0.025, 0.075, d);
-    float rim = 1.0 - smoothstep(-0.018, 0.012, d) * outer;
+    vec2 p = vLocal;
+    vec2 halfSize = vec2(1.02, 1.38);
 
-    vec2 flowUv = p * vec2(3.0, 3.8);
-    float t = uTime * 0.16;
-    float warp = fbm(flowUv * 2.0 + vec2(t, -t * 0.7));
-    vec2 warped = flowUv + vec2(warp * 1.4, -warp * 0.9);
-    float clouds = fbm(warped * 2.2 + vec2(-t * 1.7, t));
-    float veins = fbm(warped * 5.0 - t * 0.55);
-    float pulse = 0.5 + 0.5 * sin(uTime * 1.4 + warp * 8.0);
+    // Rectangle à angles droits : tout l'intérieur reste transparent.
+    vec2 edgeDistance = halfSize - abs(p);
+    float inside = step(0.0, min(edgeDistance.x, edgeDistance.y));
 
-    // Une onde circulaire part du centre toutes les secondes.
-    float wavePhase = mod(uTime, 1.0);
-    float waveRadius = wavePhase * 0.58;
-    float radialDistance = length(p * vec2(0.92, 0.92));
-    float waveWidth = 0.018;
-    float waveRing = exp(-pow((radialDistance - waveRadius) / waveWidth, 2.0));
-    float waveFade = 1.0 - smoothstep(0.72, 1.0, wavePhase);
-    float circularWave = waveRing * waveFade * inner;
+    // Liseré lumineux rectangulaire, avec une légère lueur extérieure.
+    float distanceToBorder = min(abs(edgeDistance.x), abs(edgeDistance.y));
+    float border = (1.0 - smoothstep(0.018, 0.035, distanceToBorder)) * inside;
+    float outerGlow = exp(-max(-min(edgeDistance.x, edgeDistance.y), 0.0) * 35.0)
+                    * (1.0 - inside);
 
-    vec3 deep = vec3(0.005, 0.035, 0.025);
-    vec3 emerald = vec3(0.015, 0.48, 0.12);
-    vec3 lime = vec3(0.32, 1.0, 0.12);
-    vec3 cyan = vec3(0.02, 0.85, 0.62);
+    vec3 green = vec3(0.12, 1.0, 0.24);
+    vec3 cyan = vec3(0.04, 0.88, 1.0);
+    float borderMix = smoothstep(-halfSize.y, halfSize.y, p.y) * 0.35
+                    + smoothstep(-halfSize.x, halfSize.x, p.x) * 0.3;
+    vec3 borderColor = mix(green, cyan, clamp(borderMix, 0.0, 1.0));
 
-    vec3 energy = mix(deep, emerald, smoothstep(0.18, 0.78, clouds));
-    energy = mix(energy, lime, smoothstep(0.62, 0.88, veins) * 0.72);
-    energy = mix(energy, cyan, smoothstep(0.72, 0.96, warp) * 0.58);
-    float centerShade = 1.0 - smoothstep(0.05, 0.72, length(p * vec2(0.9, 0.75)));
-    energy += vec3(0.025, 0.13, 0.035) * centerShade;
-    energy *= 0.78 + pulse * 0.22;
+    // Une onde circulaire apparaît au centre toutes les secondes.
+    float phase = mod(uTime, 1.0);
+    float radius = phase * 1.05;
+    float radialDistance = length(p);
+    float ringWidth = 0.026;
+    float ring = exp(-pow((radialDistance - radius) / ringWidth, 2.0));
+    float fade = 1.0 - smoothstep(0.78, 1.0, phase);
+    float wave = ring * fade * inside;
 
-    float edgeGlow = exp(-abs(d) * 42.0);
-    vec3 rimColor = mix(lime, cyan, smoothstep(-0.35, 0.45, p.x));
-    vec3 color = energy * inner;
-    color += rimColor * (edgeGlow * 1.8 + outer * 0.12);
-    color += mix(vec3(0.12, 1.0, 0.28), vec3(0.08, 0.95, 0.9), wavePhase) * circularWave * 1.7;
-    float alpha = max(inner * 0.98, outer * edgeGlow * 0.95);
+    vec3 waveColor = mix(green, cyan, phase);
+    vec3 color = borderColor * (border * 2.0 + outerGlow * 0.45)
+               + waveColor * wave * 2.2;
 
+    // Aucun aplat : seuls l'onde et le contour sont visibles.
+    float alpha = max(border, max(wave * 0.9, outerGlow * 0.22));
     gl_FragColor = vec4(color, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
