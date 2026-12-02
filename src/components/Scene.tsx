@@ -7,7 +7,7 @@ import {
   type HemisphereLight,
 } from 'three'
 import Model, { type MaterialMode, type ModelId } from './Model'
-import LowPolyMotorcycle from './LowPolyMotorcycle'
+import Portal from './Portal'
 
 type SceneProps = {
   modelId: ModelId
@@ -78,8 +78,8 @@ export default function Scene({
 
       <StudioLights enabled={lightsEnabled} debug={lightDebug} />
 
-      {modelId === 'motorcycle' ? (
-        <LowPolyMotorcycle />
+      {modelId === 'portal' ? (
+        <Portal />
       ) : (
         <Suspense fallback={null}>
           <Model key={modelId} modelId={modelId} materialMode={materialMode} wireframe={wireframe} />
