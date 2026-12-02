@@ -77,9 +77,21 @@ export default function Scene({
 
       <StudioLights enabled={lightsEnabled} debug={lightDebug} />
 
-      <Suspense fallback={null}>
-        <Model key={modelId} modelId={modelId} materialMode={materialMode} wireframe={wireframe} />
-      </Suspense>
+      {modelId === 'cube' ? (
+        <mesh position={[0, 0.65, 0]} castShadow>
+          <boxGeometry args={[1.3, 1.3, 1.3]} />
+          {materialMode === 'basic' && <meshBasicMaterial color="#4f83ff" wireframe={wireframe} />}
+          {materialMode === 'standard' && (
+            <meshStandardMaterial color="#4f83ff" roughness={0.65} metalness={0.1} wireframe={wireframe} />
+          )}
+          {materialMode === 'toon' && <meshToonMaterial color="#4f83ff" wireframe={wireframe} />}
+          {materialMode === 'matcap' && <meshMatcapMaterial color="#4f83ff" wireframe={wireframe} />}
+        </mesh>
+      ) : (
+        <Suspense fallback={null}>
+          <Model key={modelId} modelId={modelId} materialMode={materialMode} wireframe={wireframe} />
+        </Suspense>
+      )}
 
       <OrbitControls
         makeDefault
