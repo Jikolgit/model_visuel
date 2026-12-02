@@ -11,7 +11,7 @@ const MODEL_PATHS = {
   tricycle: '/models/moto_3/tricycle.glb',
 } as const
 
-export type ModelId = keyof typeof MODEL_PATHS | 'portal'
+export type ModelId = keyof typeof MODEL_PATHS | 'portrait'
 export type MaterialMode = 'basic' | 'standard' | 'toon' | 'matcap'
 
 const TONES = [130, 180, 220]
