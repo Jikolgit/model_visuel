@@ -1,43 +1,81 @@
-import { Suspense } from 'react'
-import { OrbitControls } from '@react-three/drei'
+import { Suspense, useEffect, useRef } from 'react'
+import { OrbitControls, useHelper } from '@react-three/drei'
+import {
+  DirectionalLightHelper,
+  HemisphereLightHelper,
+  type DirectionalLight,
+  type HemisphereLight,
+} from 'three'
 import Model, { type MaterialMode, type ModelId } from './Model'
 
-/** Éclairage studio équilibré pour comparer les matériaux des différents modèles. */
-type SceneProps = { modelId: ModelId; materialMode: MaterialMode; wireframe: boolean }
+type SceneProps = {
+  modelId: ModelId
+  materialMode: MaterialMode
+  wireframe: boolean
+  lightsEnabled: boolean
+  lightDebug: boolean
+}
 
-export default function Scene({ modelId, materialMode, wireframe }: SceneProps) {
+function StudioLights({ enabled, debug }: { enabled: boolean; debug: boolean }) {
+  const hemisphereRef = useRef<HemisphereLight>(null!)
+  const keyRef = useRef<DirectionalLight>(null!)
+  const fillRef = useRef<DirectionalLight>(null!)
+  const rimRef = useRef<DirectionalLight>(null!)
+
+  const hemisphereHelper = useHelper(hemisphereRef, HemisphereLightHelper, 1)
+  const keyHelper = useHelper(keyRef, DirectionalLightHelper, 1, '#fff0a6')
+  const fillHelper = useHelper(fillRef, DirectionalLightHelper, 1, '#8ab4ff')
+  const rimHelper = useHelper(rimRef, DirectionalLightHelper, 1, '#ff9b72')
+
+  useEffect(() => {
+    ;[hemisphereHelper, keyHelper, fillHelper, rimHelper].forEach((helper) => {
+      if (helper.current) helper.current.visible = enabled && debug
+    })
+  }, [enabled, debug, hemisphereHelper, keyHelper, fillHelper, rimHelper])
+
+  return (
+    <>
+      <hemisphereLight
+        ref={hemisphereRef}
+        color={0xffffff}
+        groundColor={0x777777}
+        intensity={enabled ? 1.6 : 0}
+      />
+      <directionalLight
+        ref={keyRef}
+        color={0xffffff}
+        intensity={enabled ? 3 : 0}
+        position={[5, 8, 5]}
+      />
+      <directionalLight
+        ref={fillRef}
+        color={0xffffff}
+        intensity={enabled ? 1.2 : 0}
+        position={[-5, 4, -3]}
+      />
+      <directionalLight
+        ref={rimRef}
+        color={0xffffff}
+        intensity={enabled ? 0.8 : 0}
+        position={[0, 5, -6]}
+      />
+    </>
+  )
+}
+
+export default function Scene({
+  modelId,
+  materialMode,
+  wireframe,
+  lightsEnabled,
+  lightDebug,
+}: SceneProps) {
   return (
     <>
       <color attach="background" args={['#7a7f85']} />
       <fog attach="fog" args={['#7a7f85', 12, 24]} />
 
-      {/* Lumière ambiante : débouche les zones qui ne font pas face à la lumière principale. */}
-      <hemisphereLight
-        color={0xffffff}
-        groundColor={0x777777}
-        intensity={1.6}
-      />
-
-      {/* Lumière principale, en hauteur et à l'avant du modèle. */}
-      <directionalLight
-        color={0xffffff}
-        intensity={3}
-        position={[5, 8, 5]}
-      />
-
-      {/* Remplissage opposé pour éviter des faces trop sombres. */}
-      <directionalLight
-        color={0xffffff}
-        intensity={1.2}
-        position={[-5, 4, -3]}
-      />
-
-      {/* Contre-jour léger pour mieux détacher les contours. */}
-      <directionalLight
-        color={0xffffff}
-        intensity={0.8}
-        position={[0, 5, -6]}
-      />
+      <StudioLights enabled={lightsEnabled} debug={lightDebug} />
 
       <Suspense fallback={null}>
         <Model key={modelId} modelId={modelId} materialMode={materialMode} wireframe={wireframe} />
