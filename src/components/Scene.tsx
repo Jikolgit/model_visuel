@@ -7,7 +7,7 @@ import {
   type HemisphereLight,
 } from 'three'
 import Model, { type MaterialMode, type ModelId } from './Model'
-import Portal from './Portal'
+import LowPolyPortrait from './LowPolyPortrait'
 
 type SceneProps = {
   modelId: ModelId
@@ -78,8 +78,8 @@ export default function Scene({
 
       <StudioLights enabled={lightsEnabled} debug={lightDebug} />
 
-      {modelId === 'portal' ? (
-        <Portal />
+      {modelId === 'portrait' ? (
+        <LowPolyPortrait />
       ) : (
         <Suspense fallback={null}>
           <Model key={modelId} modelId={modelId} materialMode={materialMode} wireframe={wireframe} />
