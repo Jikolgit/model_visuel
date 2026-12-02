@@ -83,7 +83,7 @@ export default function App() {
             aria-pressed={modelId === 'portal'}
             onClick={() => setModelId('portal')}
           >
-            Cube
+            Portail
           </button>
         </div>
 
