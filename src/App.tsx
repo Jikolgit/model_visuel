@@ -77,6 +77,14 @@ export default function App() {
           >
             Tricycle
           </button>
+          <button
+            type="button"
+            className={modelId === 'cube' ? 'model-button active' : 'model-button'}
+            aria-pressed={modelId === 'cube'}
+            onClick={() => setModelId('cube')}
+          >
+            Cube
+          </button>
         </div>
 
         <label className="wireframe-control">
