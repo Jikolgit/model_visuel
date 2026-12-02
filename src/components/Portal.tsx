@@ -61,6 +61,15 @@ const fragmentShader = `
     float veins = fbm(warped * 5.0 - t * 0.55);
     float pulse = 0.5 + 0.5 * sin(uTime * 1.4 + warp * 8.0);
 
+    // Une onde circulaire part du centre toutes les secondes.
+    float wavePhase = mod(uTime, 1.0);
+    float waveRadius = wavePhase * 0.58;
+    float radialDistance = length(p * vec2(0.92, 0.92));
+    float waveWidth = 0.018;
+    float waveRing = exp(-pow((radialDistance - waveRadius) / waveWidth, 2.0));
+    float waveFade = 1.0 - smoothstep(0.72, 1.0, wavePhase);
+    float circularWave = waveRing * waveFade * inner;
+
     vec3 deep = vec3(0.005, 0.035, 0.025);
     vec3 emerald = vec3(0.015, 0.48, 0.12);
     vec3 lime = vec3(0.32, 1.0, 0.12);
@@ -77,6 +86,7 @@ const fragmentShader = `
     vec3 rimColor = mix(lime, cyan, smoothstep(-0.35, 0.45, p.x));
     vec3 color = energy * inner;
     color += rimColor * (edgeGlow * 1.8 + outer * 0.12);
+    color += mix(vec3(0.12, 1.0, 0.28), vec3(0.08, 0.95, 0.9), wavePhase) * circularWave * 1.7;
     float alpha = max(inner * 0.98, outer * edgeGlow * 0.95);
 
     gl_FragColor = vec4(color, alpha);
