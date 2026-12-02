@@ -60,11 +60,11 @@ function Wheel({ x, z = 0 }: { x: number; z?: number }) {
   const y = 0.48
   return (
     <group position={[x, y, z]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
+      <mesh>
         <torusGeometry args={[0.39, 0.085, 5, 12]} />
         <meshStandardMaterial color="#101216" roughness={1} flatShading />
       </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
+      <mesh>
         <torusGeometry args={[0.295, 0.026, 4, 10]} />
         <meshStandardMaterial color="#737b82" metalness={0.55} roughness={0.55} flatShading />
       </mesh>
@@ -82,7 +82,7 @@ function Wheel({ x, z = 0 }: { x: number; z?: number }) {
           </mesh>
         )
       })}
-      <mesh position={[0, 0, 0.105]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 0, 0.105]}>
         <torusGeometry args={[0.19, 0.018, 4, 12]} />
         <meshStandardMaterial color="#c1c6ca" metalness={0.7} roughness={0.4} />
       </mesh>
