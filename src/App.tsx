@@ -79,9 +79,9 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={modelId === 'cube' ? 'model-button active' : 'model-button'}
-            aria-pressed={modelId === 'cube'}
-            onClick={() => setModelId('cube')}
+            className={modelId === 'portal' ? 'model-button active' : 'model-button'}
+            aria-pressed={modelId === 'portal'}
+            onClick={() => setModelId('portal')}
           >
             Cube
           </button>
