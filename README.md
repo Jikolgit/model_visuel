@@ -51,7 +51,9 @@ src/
 ## Réglages (GUI)
 
 Un panneau **Leva** (en bas à droite) permet de choisir le modèle, régler la finition
-et exporter des captures. Les valeurs sont mémorisées dans `localStorage`.
+et exporter des captures. **Tous les onglets sont fermés au départ** ; cliquez sur un
+titre pour l'ouvrir. Les valeurs sont mémorisées dans `localStorage` (le chrome est
+désactivé par défaut).
 
 | Réglage | Effet |
 |---|---|
@@ -65,6 +67,7 @@ et exporter des captures. Les valeurs sont mémorisées dans `localStorage`.
 | **Lumière → Afficher la source** | affiche un cube à la position de la lumière et une ligne de direction |
 | **Studio → Sol / Mur fond / Mur gauche / Mur droit** | affiche un sol et des murs de studio (les murs sont placés aux extrémités du sol) |
 | **Studio → Taille sol** | taille du sol (défaut 60) et donc l'écartement des murs (`± taille/2`) |
+| **Studio → Échelle sol + murs** | facteur global (0,25 → 2) qui réduit/agrandit **le sol et l'écartement des murs ensemble** |
 | **Studio → Hauteur murs** | hauteur des murs (indépendante de la taille du sol) |
 | **Studio → Couleur sol / murs** | couleur des plans du studio |
 

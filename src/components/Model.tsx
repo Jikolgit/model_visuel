@@ -169,11 +169,11 @@ export default function Model({ url }: { url: string }) {
       label: 'Wireframe',
       hint: 'Affiche les arêtes du maillage au lieu des surfaces',
     },
-  })
+  }, { collapsed: true })
 
   const { enabled, intensity, roughness, envMapIntensity } = useControls('Chrome', {
     enabled: {
-      value: true,
+      value: false,
       label: 'Activer le chrome',
       render: isPbr,
     },
@@ -202,7 +202,7 @@ export default function Model({ url }: { url: string }) {
       label: 'Reflets',
       render: (get) => get('Chrome.enabled') && isPbr(get),
     },
-  })
+  }, { collapsed: true })
 
   // Les matériaux d'origine sont gardés pour pouvoir reconstruire le modèle
   // à chaque changement de type sans perdre la texture embarquée.

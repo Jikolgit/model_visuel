@@ -21,7 +21,7 @@ export default function Scene() {
       options: MODELS.map((m) => m.label),
       label: 'Choisir',
     },
-  })
+  }, { collapsed: true })
 
   const selected: ModelEntry =
     MODELS.find((m) => m.label === modelId || m.id === modelId) ?? DEFAULT_MODEL
@@ -52,19 +52,27 @@ export default function Scene() {
         label: 'Afficher la source',
         hint: 'Affiche un cube à la position de la lumière et une ligne de direction',
       },
-    })
+    }, { collapsed: true })
 
-  const { floor, wallBack, wallLeft, wallRight, wallColor, floorColor, size, wallHeight } =
+  const { floor, wallBack, wallLeft, wallRight, wallColor, floorColor, size, scale, wallHeight } =
     useControls('Studio', {
       floor: { value: false, label: 'Sol' },
       wallBack: { value: false, label: 'Mur fond' },
       wallLeft: { value: false, label: 'Mur gauche' },
       wallRight: { value: false, label: 'Mur droit' },
       size: { value: 60, min: 10, max: 200, step: 1, label: 'Taille sol' },
+      scale: {
+        value: 1,
+        min: 0.25,
+        max: 2,
+        step: 0.05,
+        label: 'Échelle sol + murs',
+        hint: 'Redimensionne le sol et les murs ensemble (sans changer la hauteur des murs)',
+      },
       wallHeight: { value: 30, min: 5, max: 120, step: 1, label: 'Hauteur murs' },
       floorColor: { value: '#d9d9d9', label: 'Couleur sol' },
       wallColor: { value: '#e8e8e8', label: 'Couleur murs' },
-    })
+    }, { collapsed: true })
 
   const { transparentBg } = useControls('Capture', {
     transparentBg: {
@@ -95,7 +103,7 @@ export default function Scene() {
       link.click()
       document.body.removeChild(link)
     }),
-  })
+  }, { collapsed: true })
 
   const lightRef = useRef<DirectionalLight>(null!)
   const targetObj = useMemo(() => new Object3D(), [])
@@ -126,7 +134,9 @@ export default function Scene() {
     [lightX, lightY, lightZ, targetPos],
   )
 
-  const half = size / 2
+  // `scale` réduit/agrandit le sol et l'écartement des murs ensemble.
+  const studioSize = size * scale
+  const half = studioSize / 2
 
   // Le brouillard est normalement calibré sur le modèle ; quand le studio est
   // affiché, on l'éloigne pour que les murs aux extrémités du sol restent visibles.
@@ -141,14 +151,14 @@ export default function Scene() {
 
     if (floor || wallBack || wallLeft || wallRight) {
       if (!fogBackup.current) fogBackup.current = { near: fog.near, far: fog.far }
-      fog.near = size * 0.6
-      fog.far = size * 3
+      fog.near = studioSize * 0.6
+      fog.far = studioSize * 3
     } else if (fogBackup.current) {
       fog.near = fogBackup.current.near
       fog.far = fogBackup.current.far
       fogBackup.current = null
     }
-  }, [scene, selected.url, size, floor, wallBack, wallLeft, wallRight])
+  }, [scene, selected.url, studioSize, floor, wallBack, wallLeft, wallRight])
 
   return (
     <>
@@ -200,13 +210,13 @@ export default function Scene() {
       {/* Studio : sol et murs (optionnels), murs placés aux extrémités du sol */}
       {floor && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow>
-          <planeGeometry args={[size, size]} />
+          <planeGeometry args={[studioSize, studioSize]} />
           <meshStandardMaterial color={floorColor} roughness={0.92} metalness={0} />
         </mesh>
       )}
       {wallBack && (
         <mesh position={[0, wallHeight / 2, -half]} receiveShadow>
-          <planeGeometry args={[size, wallHeight]} />
+          <planeGeometry args={[studioSize, wallHeight]} />
           <meshStandardMaterial color={wallColor} roughness={1} metalness={0} />
         </mesh>
       )}
@@ -216,7 +226,7 @@ export default function Scene() {
           rotation={[0, Math.PI / 2, 0]}
           receiveShadow
         >
-          <planeGeometry args={[size, wallHeight]} />
+          <planeGeometry args={[studioSize, wallHeight]} />
           <meshStandardMaterial color={wallColor} roughness={1} metalness={0} />
         </mesh>
       )}
@@ -226,7 +236,7 @@ export default function Scene() {
           rotation={[0, -Math.PI / 2, 0]}
           receiveShadow
         >
-          <planeGeometry args={[size, wallHeight]} />
+          <planeGeometry args={[studioSize, wallHeight]} />
           <meshStandardMaterial color={wallColor} roughness={1} metalness={0} />
         </mesh>
       )}
