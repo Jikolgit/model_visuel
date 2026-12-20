@@ -65,6 +65,8 @@ désactivé par défaut).
 | **Lumière → Rotation X/Y/Z** | orientation de la lumière (définit la direction de l'ombre) |
 | **Lumière → Ombre portée** | active/désactive l'ombre réelle projetée par la lumière principale |
 | **Lumière → Afficher la source** | affiche un cube à la position de la lumière et une ligne de direction |
+| **Lumière → Gizmo** | `Position` (flèches pour déplacer la source) ou `Rotation` (anneaux pour orienter la lumière) — les valeurs X/Y/Z correspondantes se mettent à jour automatiquement |
+| **Lumière → Cadrer la source** | recentre la caméra sur le cube lumineux pour attraper facilement le gizmo |
 | **Studio → Sol / Mur fond / Mur gauche / Mur droit** | affiche un sol et des murs de studio (les murs sont placés aux extrémités du sol) |
 | **Studio → Taille sol** | taille du sol (défaut 60) et donc l'écartement des murs (`± taille/2`) |
 | **Studio → Échelle sol + murs** | facteur global (0,25 → 2) qui réduit/agrandit **le sol et l'écartement des murs ensemble** |

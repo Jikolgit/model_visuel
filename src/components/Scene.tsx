@@ -1,8 +1,10 @@
-﻿import { Suspense, useEffect, useMemo, useRef } from 'react'
+﻿import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
-import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { button, useControls } from 'leva'
+import { ContactShadows, OrbitControls, TransformControls } from '@react-three/drei'
+import { button, levaStore, useControls } from 'leva'
 import { DirectionalLight, Euler, Object3D, Vector3 } from 'three'
+import type { Mesh } from 'three'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import Model, { DEFAULT_MODEL, MODELS, type ModelEntry } from './Model'
 import StudioEnvironment from './StudioEnvironment'
 
@@ -14,6 +16,8 @@ export default function Scene() {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
   const camera = useThree((state) => state.camera)
+  const controls = useThree((state) => state.controls) as OrbitControlsImpl | undefined
+  const invalidate = useThree((state) => state.invalidate)
 
   const { modelId } = useControls('Modèle', {
     modelId: {
@@ -26,7 +30,7 @@ export default function Scene() {
   const selected: ModelEntry =
     MODELS.find((m) => m.label === modelId || m.id === modelId) ?? DEFAULT_MODEL
 
-  const { intensity, lightX, lightY, lightZ, rotX, rotY, rotZ, shadow, showLight } =
+  const { intensity, lightX, lightY, lightZ, rotX, rotY, rotZ, shadow, showLight, gizmoMode } =
     useControls('Lumière', {
       intensity: {
         value: 1,
@@ -52,6 +56,27 @@ export default function Scene() {
         label: 'Afficher la source',
         hint: 'Affiche un cube à la position de la lumière et une ligne de direction',
       },
+      gizmoMode: {
+        value: 'Position',
+        options: ['Position', 'Rotation'],
+        label: 'Gizmo',
+        hint: 'Position = déplacer la source · Rotation = orienter la lumière',
+      },
+      'Cadrer la source': button(() => {
+        // On place la caméra « derrière » la source par rapport à la direction
+        // de vue actuelle, pour que le cube et le gizmo soient au centre.
+        const target = new Vector3(lightX, lightY, lightZ)
+        const viewDir = new Vector3()
+        camera.getWorldDirection(viewDir)
+        const distance = Math.max(6, camera.position.distanceTo(target))
+        camera.position.copy(target.clone().addScaledVector(viewDir, -distance))
+        camera.lookAt(target)
+        if (controls) {
+          controls.target.copy(target)
+          controls.update()
+        }
+        invalidate()
+      }),
     }, { collapsed: true })
 
   const { floor, wallBack, wallLeft, wallRight, wallColor, floorColor, size, scale, wallHeight } =
@@ -106,6 +131,7 @@ export default function Scene() {
   }, { collapsed: true })
 
   const lightRef = useRef<DirectionalLight>(null!)
+  const [sourceMesh, setSourceMesh] = useState<Mesh | null>(null)
   const targetObj = useMemo(() => new Object3D(), [])
 
   // Cible de la lumière calculée à partir de sa rotation (en degrés).
@@ -188,10 +214,49 @@ export default function Scene() {
       <directionalLight position={[-5, 3, -4]} intensity={0.9 * intensity} color="#7aa2ff" />
       <pointLight position={[0, 2.5, 5]} intensity={8 * intensity} distance={12} />
 
-      {/* Représentation de la source lumineuse + direction */}
+      {/* Représentation de la source lumineuse + direction, déplaçable au gizmo */}
       {showLight && (
-        <group>
-          <mesh position={[lightX, lightY, lightZ]}>
+        <>
+          {sourceMesh && (
+            <TransformControls
+              object={sourceMesh}
+              mode={gizmoMode === 'Rotation' ? 'rotate' : 'translate'}
+              size={0.8}
+              onObjectChange={() => {
+                const round = (v: number) => Math.round(v * 10) / 10
+                if (gizmoMode === 'Rotation') {
+                  const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180
+                  levaStore.set(
+                    {
+                      'Lumière.rotX': round(wrap((sourceMesh.rotation.x * 180) / Math.PI)),
+                      'Lumière.rotY': round(wrap((sourceMesh.rotation.y * 180) / Math.PI)),
+                      'Lumière.rotZ': round(wrap((sourceMesh.rotation.z * 180) / Math.PI)),
+                    },
+                    false,
+                  )
+                } else {
+                  const p = sourceMesh.position
+                  levaStore.set(
+                    {
+                      'Lumière.lightX': round(p.x),
+                      'Lumière.lightY': round(p.y),
+                      'Lumière.lightZ': round(p.z),
+                    },
+                    false,
+                  )
+                }
+              }}
+            />
+          )}
+          <mesh
+            ref={setSourceMesh}
+            position={[lightX, lightY, lightZ]}
+            rotation={[
+              (rotX * Math.PI) / 180,
+              (rotY * Math.PI) / 180,
+              (rotZ * Math.PI) / 180,
+            ]}
+          >
             <boxGeometry args={[0.6, 0.6, 0.6]} />
             <meshBasicMaterial color="#ffd24a" />
           </mesh>
@@ -204,7 +269,7 @@ export default function Scene() {
             </bufferGeometry>
             <lineBasicMaterial color="#ffd24a" />
           </line>
-        </group>
+        </>
       )}
 
       {/* Studio : sol et murs (optionnels), murs placés aux extrémités du sol */}
