@@ -64,8 +64,12 @@ et exporter des captures. Les valeurs sont mémorisées dans `localStorage`.
 | **Lumière → Ombre portée** | active/désactive l'ombre réelle projetée par la lumière principale |
 | **Lumière → Afficher la source** | affiche un cube à la position de la lumière et une ligne de direction |
 | **Studio → Sol / Mur fond / Mur gauche / Mur droit** | affiche un sol et des murs de studio (les murs sont placés aux extrémités du sol) |
-| **Studio → Taille sol** | taille du sol (et donc l'écartement des murs) |
+| **Studio → Taille sol** | taille du sol (défaut 60) et donc l'écartement des murs (`± taille/2`) |
+| **Studio → Hauteur murs** | hauteur des murs (indépendante de la taille du sol) |
 | **Studio → Couleur sol / murs** | couleur des plans du studio |
+
+Le panneau Leva défile verticalement (`scrollbar`) quand les réglages dépassent
+la hauteur de la fenêtre.
 | **Chrome → Activer le chrome** | désactive l'effet : le mesh chromé repasse en peinture satinée (panneau masqué pour Basic/Toon/Phong, le chrome n'existe que sur les matériaux PBR) |
 | Chrome → Intensité | 0 = peinture satinée, 1 = chrome complet |
 | Chrome → Rugosité | netteté des reflets (plus bas = miroir) |

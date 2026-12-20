@@ -158,6 +158,29 @@ body {
   bottom: 3.25rem;
   z-index: 5;
   width: min(280px, calc(100vw - 3rem));
+  /* Le panneau peut dépasser la hauteur de la fenêtre : on le fait défiler. */
+  max-height: calc(100vh - 5.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+}
+
+.leva-host::-webkit-scrollbar {
+  width: 8px;
+}
+
+.leva-host::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.leva-host::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+}
+
+.leva-host::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.75);
 }
 
 /* ---- Mobile ---- */

@@ -54,13 +54,14 @@ export default function Scene() {
       },
     })
 
-  const { floor, wallBack, wallLeft, wallRight, wallColor, floorColor, size } =
+  const { floor, wallBack, wallLeft, wallRight, wallColor, floorColor, size, wallHeight } =
     useControls('Studio', {
       floor: { value: false, label: 'Sol' },
       wallBack: { value: false, label: 'Mur fond' },
       wallLeft: { value: false, label: 'Mur gauche' },
       wallRight: { value: false, label: 'Mur droit' },
-      size: { value: 20, min: 6, max: 120, step: 1, label: 'Taille sol' },
+      size: { value: 60, min: 10, max: 200, step: 1, label: 'Taille sol' },
+      wallHeight: { value: 30, min: 5, max: 120, step: 1, label: 'Hauteur murs' },
       floorColor: { value: '#d9d9d9', label: 'Couleur sol' },
       wallColor: { value: '#e8e8e8', label: 'Couleur murs' },
     })
@@ -126,7 +127,28 @@ export default function Scene() {
   )
 
   const half = size / 2
-  const wallHeight = size
+
+  // Le brouillard est normalement calibré sur le modèle ; quand le studio est
+  // affiché, on l'éloigne pour que les murs aux extrémités du sol restent visibles.
+  const fogBackup = useRef<{ near: number; far: number } | null>(null)
+  useEffect(() => {
+    fogBackup.current = null
+  }, [selected.url])
+
+  useEffect(() => {
+    const fog = scene.fog as { near: number; far: number } | null
+    if (!fog || !('near' in fog)) return
+
+    if (floor || wallBack || wallLeft || wallRight) {
+      if (!fogBackup.current) fogBackup.current = { near: fog.near, far: fog.far }
+      fog.near = size * 0.6
+      fog.far = size * 3
+    } else if (fogBackup.current) {
+      fog.near = fogBackup.current.near
+      fog.far = fogBackup.current.far
+      fogBackup.current = null
+    }
+  }, [scene, selected.url, size, floor, wallBack, wallLeft, wallRight])
 
   return (
     <>
