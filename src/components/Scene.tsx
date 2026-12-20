@@ -7,11 +7,16 @@ import type { Mesh } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import Model, { DEFAULT_MODEL, MODELS, type ModelEntry } from './Model'
 
+type SceneProps = {
+  transparentBg: boolean
+  onCaptureReady: (capture: () => void) => void
+}
+
 /**
  * Scène studio : le modèle est posé au centre, éclairé par une
  * lumière directionnelle contrôlée par le gizmo, avec une ombre douce.
  */
-export default function Scene() {
+export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
   const camera = useThree((state) => state.camera)
@@ -135,13 +140,8 @@ export default function Scene() {
       wallColor: { value: '#e8e8e8', label: 'Couleur murs' },
     }, { collapsed: true })
 
-  const { transparentBg } = useControls('Capture', {
-    transparentBg: {
-      value: true,
-      label: 'Fond transparent',
-      hint: 'Désactive le fond gris pour un PNG transparent (idéal CGTrader)',
-    },
-      'Prendre une photo': button(() => {
+  useEffect(() => {
+    onCaptureReady(() => {
         const prevBackground = scene.background
         const prevFog = scene.fog
 
@@ -167,8 +167,8 @@ export default function Scene() {
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
-    }),
-  }, { collapsed: true })
+    })
+  }, [camera, gl, onCaptureReady, scene, selected.id, transparentBg])
 
   const lightRef = useRef<DirectionalLight>(null!)
   const [sourceMesh, setSourceMesh] = useState<Mesh | null>(null)

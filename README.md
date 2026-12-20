@@ -83,8 +83,8 @@ la hauteur de la fenêtre.
 | Chrome → Intensité | 0 = peinture satinée, 1 = chrome complet |
 | Chrome → Rugosité | netteté des reflets (plus bas = miroir) |
 | Chrome → Reflets | intensité de la carte d'environnement |
-| **Capture → Fond transparent** | masque le fond gris pendant l'export (PNG transparent, idéal CGTrader) |
-| **Capture → Prendre une photo** | télécharge un PNG du rendu courant (`<id_modele>_<horodatage>.png`) |
+| **Bouton caméra (coin inférieur gauche)** | télécharge un PNG du rendu courant (`<id_modele>_<horodatage>.png`) |
+| **Checkbox Fond transparent** | masque le fond gris pendant l'export (PNG transparent, idéal CGTrader) |
 
 ## Scène actuelle
 
