@@ -59,6 +59,10 @@ et exporter des captures. Les valeurs sont mémorisées dans `localStorage`.
 | **Matériau → Type** | `MeshBasicMaterial`, `MeshStandardMaterial`, `MeshPhysicalMaterial` (défaut), `MeshToonMaterial`, `MeshPhongMaterial` — reconstruit les matériaux à la volée en conservant la texture |
 | **Matériau → Wireframe** | affiche les arêtes du maillage au lieu des surfaces (fonctionne avec tous les types) |
 | **Lumière → Intensité** | 0 = lumières directes éteintes (les reflets restent), 1 = réglage d'origine, 2 = lumière doublée |
+| **Lumière → Position X/Y/Z** | position de la lumière principale (déplace la direction de l'ombre) |
+| **Lumière → Ombre portée** | active/désactive l'ombre réelle projetée par la lumière principale |
+| **Studio → Sol / Mur fond / Mur côté** | affiche un sol et/ou des murs de studio (plans recevant l'ombre) |
+| **Studio → Couleur sol / murs** | couleur des plans du studio |
 | **Chrome → Activer le chrome** | désactive l'effet : le mesh chromé repasse en peinture satinée (panneau masqué pour Basic/Toon/Phong, le chrome n'existe que sur les matériaux PBR) |
 | Chrome → Intensité | 0 = peinture satinée, 1 = chrome complet |
 | Chrome → Rugosité | netteté des reflets (plus bas = miroir) |

@@ -41,14 +41,15 @@ export default function App() {
       </header>
 
       <footer className="hint">
-        <span><kbd>Glisser</kbd> tourner</span>
+        <span><kbd>Clic gauche</kbd> tourner</span>
+        <span><kbd>Clic droit</kbd> déplacer</span>
         <span><kbd>Molette</kbd> zoomer</span>
       </footer>
 
       <LoadingScreen />
 
       <div className="leva-host">
-        <Leva fill titleBar={{ title: 'Finition chrome' }} />
+        <Leva fill titleBar={{ title: 'Studio' }} />
       </div>
     </div>
   )
