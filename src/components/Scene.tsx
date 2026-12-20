@@ -6,11 +6,10 @@ import { DirectionalLight, Euler, Object3D, Vector3 } from 'three'
 import type { Mesh } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import Model, { DEFAULT_MODEL, MODELS, type ModelEntry } from './Model'
-import StudioEnvironment from './StudioEnvironment'
 
 /**
  * Scène studio : le modèle est posé au centre, éclairé par une
- * lumière principale + un contre-jour froid, avec une ombre douce.
+ * lumière directionnelle contrôlée par le gizmo, avec une ombre douce.
  */
 export default function Scene() {
   const gl = useThree((state) => state.gl)
@@ -32,9 +31,6 @@ export default function Scene() {
 
   const {
     intensity,
-    ambient,
-    fill,
-    point,
     lightX,
     lightY,
     lightZ,
@@ -54,30 +50,6 @@ export default function Scene() {
         step: 0.05,
         label: 'Intensité',
         hint: 'Multiplie toutes les lumières directes (0 = éteintes, reflets conservés)',
-      },
-      ambient: {
-        value: 0.25,
-        min: 0,
-        max: 2,
-        step: 0.05,
-        label: 'Ambiance',
-        hint: 'Lumière globale qui éclaire aussi les ombres. Baisser = ombre plus sombre/visible.',
-      },
-      fill: {
-        value: 0.9,
-        min: 0,
-        max: 3,
-        step: 0.05,
-        label: 'Contre-jour',
-        hint: 'Remplissage bleu arrière. Baisser = ombre plus contrastée.',
-      },
-      point: {
-        value: 8,
-        min: 0,
-        max: 30,
-        step: 0.5,
-        label: 'Point',
-        hint: 'Lumière frontale ponctuelle. Baisser = ombre plus visible.',
       },
       lightX: { value: 6, min: -30, max: 30, step: 0.5, label: 'Position X' },
       lightY: { value: 12, min: 1, max: 40, step: 0.5, label: 'Position Y' },
@@ -230,11 +202,7 @@ export default function Scene() {
       <color attach="background" args={['#7a7f85']} />
       <fog attach="fog" args={['#7a7f85', 12, 24]} />
 
-      {/* Environnement studio : nécessaire aux reflets du chrome */}
-      <StudioEnvironment />
-
       {/* Éclairage studio */}
-      <ambientLight intensity={ambient * intensity} />
       <primitive object={targetObj} />
       <directionalLight
         ref={lightRef}
@@ -250,9 +218,6 @@ export default function Scene() {
         shadow-camera-near={0.5}
         shadow-camera-far={120}
       />
-      <directionalLight position={[-5, 3, -4]} intensity={fill * intensity} color="#7aa2ff" />
-      <pointLight position={[0, 2.5, 5]} intensity={point * intensity} distance={12} />
-
       {/* Représentation de la source lumineuse + direction, déplaçable au gizmo */}
       {showLight && (
         <>
