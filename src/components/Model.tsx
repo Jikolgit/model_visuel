@@ -157,12 +157,17 @@ export default function Model({ url }: { url: string }) {
   const rootScene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
 
-  const { type: materialType } = useControls('Matériau', {
+  const { type: materialType, wireframe } = useControls('Matériau', {
     type: {
       value: 'MeshPhysicalMaterial' as MaterialType,
       options: [...MATERIAL_TYPES],
       label: 'Type',
       hint: 'Basic = sans lumière · Toon = aplati · Phong = brillance classique · Standard/Physical = PBR (chrome possible)',
+    },
+    wireframe: {
+      value: false,
+      label: 'Wireframe',
+      hint: 'Affiche les arêtes du maillage au lieu des surfaces',
     },
   })
 
@@ -280,6 +285,14 @@ export default function Model({ url }: { url: string }) {
     })
     invalidate()
   }, [scene, materialType, invalidate])
+
+  // Affichage fil de fer, appliqué à tous les types de matériaux.
+  useEffect(() => {
+    for (const material of builtMaterials.current) {
+      ;(material as Material & { wireframe?: boolean }).wireframe = wireframe
+    }
+    invalidate()
+  }, [wireframe, materialType, invalidate])
 
   // Mise à jour en direct des matériaux PBR quand on bouge les curseurs.
   // Chrome désactivé = on retombe sur la peinture satinée (t = 0).
