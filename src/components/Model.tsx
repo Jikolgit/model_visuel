@@ -2,8 +2,18 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useControls } from 'leva'
-import { Box3, MathUtils, MeshPhysicalMaterial, Vector3 } from 'three'
-import type { Material, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera } from 'three'
+import {
+  Box3,
+  Color,
+  MathUtils,
+  MeshBasicMaterial,
+  MeshPhongMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  MeshToonMaterial,
+  Vector3,
+} from 'three'
+import type { Material, Mesh, Object3D, PerspectiveCamera } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
 export type ModelEntry = {
@@ -25,6 +35,21 @@ export const DEFAULT_MODEL = MODELS[0]
 
 /** Seul le mesh dont le nœud contient « chrom » reçoit la finition chromée. */
 const CHROME_PATTERN = /chrom/i
+
+const MATERIAL_TYPES = [
+  'MeshBasicMaterial',
+  'MeshStandardMaterial',
+  'MeshPhysicalMaterial',
+  'MeshToonMaterial',
+  'MeshPhongMaterial',
+] as const
+
+type MaterialType = (typeof MATERIAL_TYPES)[number]
+
+/** Le réglage chrome n'a d'effet que sur les matériaux PBR. */
+const isPbr = (get: (path: string) => any) =>
+  get('Matériau.type') === 'MeshPhysicalMaterial' ||
+  get('Matériau.type') === 'MeshStandardMaterial'
 
 type Finish = {
   metalness: number
@@ -60,49 +85,93 @@ function nameChain(object: Object3D) {
   return names.join(' ')
 }
 
-function buildMaterial(source: Material, finish: Finish): Material {
+/** Reconstruit un matériau du type demandé en conservant la texture du GLB. */
+function buildMaterial(source: Material, finish: Finish, type: MaterialType): Material {
   const base = source as MeshStandardMaterial
-  if (!('metalness' in base)) return source
-
-  const material = new MeshPhysicalMaterial({
-    map: base.map,
-    color: base.color.clone(),
-    normalMap: base.normalMap,
-    aoMap: base.aoMap,
+  const map = base.map ?? null
+  const color = base.color ? base.color.clone() : new Color('#ffffff')
+  const common = {
+    map,
+    color,
     side: base.side,
     transparent: base.transparent,
     opacity: base.opacity,
     alphaTest: base.alphaTest,
     vertexColors: base.vertexColors,
-    flatShading: base.flatShading,
-    metalness: finish.metalness,
-    roughness: finish.roughness,
-    clearcoat: finish.clearcoat,
-    clearcoatRoughness: finish.clearcoatRoughness,
-    envMapIntensity: finish.envMapIntensity,
-  })
+  }
 
-  if (base.normalMap) material.normalScale.copy(base.normalScale)
-  material.needsUpdate = true
-  return material
+  switch (type) {
+    case 'MeshBasicMaterial':
+      return new MeshBasicMaterial(common)
+    case 'MeshStandardMaterial':
+      return new MeshStandardMaterial({
+        ...common,
+        normalMap: base.normalMap ?? null,
+        aoMap: base.aoMap ?? null,
+        flatShading: base.flatShading,
+        metalness: finish.metalness,
+        roughness: finish.roughness,
+        envMapIntensity: finish.envMapIntensity,
+      })
+    case 'MeshPhysicalMaterial':
+      return new MeshPhysicalMaterial({
+        ...common,
+        normalMap: base.normalMap ?? null,
+        aoMap: base.aoMap ?? null,
+        flatShading: base.flatShading,
+        metalness: finish.metalness,
+        roughness: finish.roughness,
+        clearcoat: finish.clearcoat,
+        clearcoatRoughness: finish.clearcoatRoughness,
+        envMapIntensity: finish.envMapIntensity,
+      })
+    case 'MeshToonMaterial':
+      return new MeshToonMaterial({
+        ...common,
+        normalMap: base.normalMap ?? null,
+        aoMap: base.aoMap ?? null,
+      })
+    case 'MeshPhongMaterial':
+      return new MeshPhongMaterial({
+        ...common,
+        normalMap: base.normalMap ?? null,
+        aoMap: base.aoMap ?? null,
+        flatShading: base.flatShading,
+        specular: '#222222',
+        shininess: 45,
+      })
+  }
 }
 
 /**
  * Charge le modèle et le normalise :
  * - centré sur X/Z, posé sur le sol
+ * - type de matériau choisi dans le panneau « Matériau »
  * - chrome sur les meshes dont le nom contient « chrom » (sinon peinture)
  * - l'intensité du chrome est réglable dans le panneau « Chrome »
  */
 export default function Model({ url }: { url: string }) {
   const { scene } = useGLTF(url)
-  const chromeMaterials = useRef<MeshPhysicalMaterial[]>([])
   const camera = useThree((s) => s.camera as PerspectiveCamera)
   const controls = useThree((s) => s.controls as OrbitControlsImpl | undefined)
   const rootScene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
 
+  const { type: materialType } = useControls('Matériau', {
+    type: {
+      value: 'MeshPhysicalMaterial' as MaterialType,
+      options: [...MATERIAL_TYPES],
+      label: 'Type',
+      hint: 'Basic = sans lumière · Toon = aplati · Phong = brillance classique · Standard/Physical = PBR (chrome possible)',
+    },
+  })
+
   const { enabled, intensity, roughness, envMapIntensity } = useControls('Chrome', {
-    enabled: { value: true, label: 'Activer le chrome' },
+    enabled: {
+      value: true,
+      label: 'Activer le chrome',
+      render: isPbr,
+    },
     intensity: {
       value: 1,
       min: 0,
@@ -110,7 +179,7 @@ export default function Model({ url }: { url: string }) {
       step: 0.01,
       label: 'Intensité',
       hint: '0 = peinture satinée, 1 = chrome complet',
-      render: (get) => get('Chrome.enabled'),
+      render: (get) => get('Chrome.enabled') && isPbr(get),
     },
     roughness: {
       value: CHROME.roughness,
@@ -118,7 +187,7 @@ export default function Model({ url }: { url: string }) {
       max: 0.6,
       step: 0.01,
       label: 'Rugosité',
-      render: (get) => get('Chrome.enabled'),
+      render: (get) => get('Chrome.enabled') && isPbr(get),
     },
     envMapIntensity: {
       value: CHROME.envMapIntensity,
@@ -126,37 +195,26 @@ export default function Model({ url }: { url: string }) {
       max: 4,
       step: 0.05,
       label: 'Reflets',
-      render: (get) => get('Chrome.enabled'),
+      render: (get) => get('Chrome.enabled') && isPbr(get),
     },
   })
 
+  // Les matériaux d'origine sont gardés pour pouvoir reconstruire le modèle
+  // à chaque changement de type sans perdre la texture embarquée.
+  const originals = useRef(new Map<Mesh, Material | Material[]>())
+  const captured = useRef(false)
+  const builtMaterials = useRef<Material[]>([])
+  const pbrMaterials = useRef<(MeshStandardMaterial | MeshPhysicalMaterial)[]>([])
   const initialBounds = useRef<{ center: Vector3; minY: number } | null>(null)
 
   useMemo(() => {
-    chromeMaterials.current = []
-
-    scene.traverse((object) => {
-      const mesh = object as Mesh
-      if (!mesh.isMesh) return
-
-      const isChrome = CHROME_PATTERN.test(nameChain(mesh))
-      const finish = isChrome ? CHROME : PAINT
-
-      mesh.castShadow = true
-      mesh.receiveShadow = true
-
-      const convert = (material: Material) => {
-        const built = buildMaterial(material, finish)
-        if (isChrome && built instanceof MeshPhysicalMaterial) {
-          chromeMaterials.current.push(built)
-        }
-        return built
-      }
-
-      mesh.material = Array.isArray(mesh.material)
-        ? mesh.material.map(convert)
-        : convert(mesh.material)
-    })
+    if (!captured.current) {
+      captured.current = true
+      scene.traverse((object) => {
+        const mesh = object as Mesh
+        if (mesh.isMesh) originals.current.set(mesh, mesh.material)
+      })
+    }
 
     const box = new Box3().setFromObject(scene)
     const center = box.getCenter(new Vector3())
@@ -192,22 +250,56 @@ export default function Model({ url }: { url: string }) {
     invalidate()
   }, [scene, camera, controls, rootScene, invalidate])
 
-  // Mise à jour en direct des matériaux chromés quand on bouge les curseurs.
+  // Reconstruit les matériaux quand le type change.
+  useEffect(() => {
+    for (const material of builtMaterials.current) material.dispose()
+    builtMaterials.current = []
+    pbrMaterials.current = []
+
+    scene.traverse((object) => {
+      const mesh = object as Mesh
+      if (!mesh.isMesh) return
+
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+
+      const source = originals.current.get(mesh)
+      if (!source) return
+
+      const isChrome = CHROME_PATTERN.test(nameChain(mesh))
+      const finish = isChrome ? CHROME : PAINT
+
+      const convert = (material: Material) => {
+        const built = buildMaterial(material, finish, materialType)
+        builtMaterials.current.push(built)
+        if (built instanceof MeshStandardMaterial) pbrMaterials.current.push(built)
+        return built
+      }
+
+      mesh.material = Array.isArray(source) ? source.map(convert) : convert(source)
+    })
+    invalidate()
+  }, [scene, materialType, invalidate])
+
+  // Mise à jour en direct des matériaux PBR quand on bouge les curseurs.
   // Chrome désactivé = on retombe sur la peinture satinée (t = 0).
   useEffect(() => {
     const t = enabled ? intensity : 0
-    for (const material of chromeMaterials.current) {
+    for (const material of pbrMaterials.current) {
       material.metalness = MathUtils.lerp(PAINT.metalness, CHROME.metalness, t)
       material.roughness = MathUtils.lerp(PAINT.roughness, roughness, t)
-      material.clearcoat = MathUtils.lerp(PAINT.clearcoat, CHROME.clearcoat, t)
-      material.clearcoatRoughness = MathUtils.lerp(
-        PAINT.clearcoatRoughness,
-        CHROME.clearcoatRoughness,
-        t,
-      )
       material.envMapIntensity = MathUtils.lerp(PAINT.envMapIntensity, envMapIntensity, t)
+      if (material instanceof MeshPhysicalMaterial) {
+        material.clearcoat = MathUtils.lerp(PAINT.clearcoat, CHROME.clearcoat, t)
+        material.clearcoatRoughness = MathUtils.lerp(
+          PAINT.clearcoatRoughness,
+          CHROME.clearcoatRoughness,
+          t,
+        )
+      }
     }
-  }, [enabled, intensity, roughness, envMapIntensity])
+    invalidate()
+  }, [enabled, intensity, roughness, envMapIntensity, materialType, invalidate])
 
   return <primitive object={scene} />
 }

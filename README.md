@@ -56,8 +56,9 @@ et exporter des captures. Les valeurs sont mémorisées dans `localStorage`.
 | Réglage | Effet |
 |---|---|
 | **Modèle → Choisir** | bascule entre `Moto 3` et `Trône Béhanzin` (recadrage automatique de la caméra) |
+| **Matériau → Type** | `MeshBasicMaterial`, `MeshStandardMaterial`, `MeshPhysicalMaterial` (défaut), `MeshToonMaterial`, `MeshPhongMaterial` — reconstruit les matériaux à la volée en conservant la texture |
 | **Lumière → Intensité** | 0 = lumières directes éteintes (les reflets restent), 1 = réglage d'origine, 2 = lumière doublée |
-| **Chrome → Activer le chrome** | désactive l'effet : le mesh chromé repasse en peinture satinée (les autres curseurs sont masqués) |
+| **Chrome → Activer le chrome** | désactive l'effet : le mesh chromé repasse en peinture satinée (panneau masqué pour Basic/Toon/Phong, le chrome n'existe que sur les matériaux PBR) |
 | Chrome → Intensité | 0 = peinture satinée, 1 = chrome complet |
 | Chrome → Rugosité | netteté des reflets (plus bas = miroir) |
 | Chrome → Reflets | intensité de la carte d'environnement |
