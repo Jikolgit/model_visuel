@@ -27,6 +27,7 @@ export default function App() {
         shadows="percentage"
         dpr={[1, 2]}
         camera={{ position: [3.2, 1.9, 3.6], fov: 42 }}
+        gl={{ preserveDrawingBuffer: true, alpha: true }}
       >
         <Scene />
       </Canvas>

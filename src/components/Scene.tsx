@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
+import { useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { useControls } from 'leva'
+import { button, useControls } from 'leva'
 import Model from './Model'
 import StudioEnvironment from './StudioEnvironment'
 
@@ -9,6 +10,10 @@ import StudioEnvironment from './StudioEnvironment'
  * lumière principale + un contre-jour froid, avec une ombre douce.
  */
 export default function Scene() {
+  const gl = useThree((state) => state.gl)
+  const scene = useThree((state) => state.scene)
+  const camera = useThree((state) => state.camera)
+
   const { intensity } = useControls('Lumière', {
     intensity: {
       value: 1,
@@ -18,6 +23,37 @@ export default function Scene() {
       label: 'Intensité',
       hint: '0 = lumières directes éteintes (reflets conservés)',
     },
+  })
+
+  const { transparentBg } = useControls('Capture', {
+    transparentBg: {
+      value: true,
+      label: 'Fond transparent',
+      hint: 'Désactive le fond gris pour un PNG transparent (idéal CGTrader)',
+    },
+    'Prendre une photo': button(() => {
+      const prevBackground = scene.background
+      const prevFog = scene.fog
+
+      if (transparentBg) {
+        scene.background = null
+        scene.fog = null
+      }
+
+      gl.render(scene, camera)
+      const dataUrl = gl.domElement.toDataURL('image/png')
+
+      scene.background = prevBackground
+      scene.fog = prevFog
+      gl.render(scene, camera)
+
+      const link = document.createElement('a')
+      link.href = dataUrl
+      link.download = `moto_3_${Date.now()}.png`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    }),
   })
 
   return (
