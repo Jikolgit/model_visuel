@@ -65,6 +65,9 @@ désactivé par défaut).
 | **Lumière → Position X/Y/Z** | position de la source lumineuse principale |
 | **Lumière → Rotation X/Y/Z** | orientation de la lumière (définit la direction de l'ombre) |
 | **Lumière → Ombre portée** | active/désactive l'ombre réelle projetée par la lumière principale |
+| **Lumière → Densité ombre** | contrôle l'opacité de l'ombre de contact lorsque le sol réel est désactivé |
+| **Lumière → Douceur ombre** | contrôle la diffusion du bord de l'ombre (`0` = nette) |
+| **Lumière → Résolution ombre** | augmente la précision de la carte d'ombre au prix de performances supplémentaires |
 | **Lumière → Afficher la source** | affiche un cube à la position de la lumière et une ligne de direction |
 | **Lumière → Gizmo** | `Position` (flèches pour déplacer la source) ou `Rotation` (anneaux pour orienter la lumière) — les valeurs X/Y/Z correspondantes se mettent à jour automatiquement |
 | **Lumière → Cadrer la source** | recentre la caméra sur le cube lumineux pour attraper facilement le gizmo |

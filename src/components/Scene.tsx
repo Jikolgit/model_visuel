@@ -38,6 +38,9 @@ export default function Scene() {
     rotY,
     rotZ,
     shadow,
+    shadowDensity,
+    shadowSoftness,
+    shadowResolution,
     showLight,
     gizmoMode,
   } = useControls(
@@ -61,6 +64,28 @@ export default function Scene() {
         value: true,
         label: 'Ombre portée',
         hint: 'Ombre réelle projetée par la lumière principale (visible sur le sol)',
+      },
+      shadowDensity: {
+        value: 0.6,
+        min: 0,
+        max: 1,
+        step: 0.05,
+        label: 'Densité ombre',
+        hint: 'Opacité de l’ombre de contact quand aucun sol réel n’est affiché',
+      },
+      shadowSoftness: {
+        value: 2.4,
+        min: 0,
+        max: 10,
+        step: 0.1,
+        label: 'Douceur ombre',
+        hint: '0 = bord net · valeur élevée = bord plus diffus',
+      },
+      shadowResolution: {
+        value: 2048,
+        options: [512, 1024, 2048, 4096],
+        label: 'Résolution ombre',
+        hint: 'Plus élevé = ombre plus précise, mais plus coûteuse',
       },
       showLight: {
         value: true,
@@ -209,7 +234,8 @@ export default function Scene() {
         position={[lightX, lightY, lightZ]}
         intensity={2.2 * intensity}
         castShadow={shadow}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[shadowResolution, shadowResolution]}
+        shadow-radius={shadowSoftness}
         shadow-bias={-0.0005}
         shadow-camera-left={-half}
         shadow-camera-right={half}
@@ -319,9 +345,9 @@ export default function Scene() {
       {!floor && (
         <ContactShadows
           position={[0, 0, 0]}
-          opacity={0.6}
+          opacity={shadowDensity}
           scale={8}
-          blur={2.4}
+          blur={shadowSoftness}
           far={3}
           resolution={512}
           color="#000000"
