@@ -1,7 +1,8 @@
-﻿import { Suspense } from 'react'
+﻿import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import { button, useControls } from 'leva'
+import { DirectionalLight, Euler, Object3D, Vector3 } from 'three'
 import Model, { DEFAULT_MODEL, MODELS, type ModelEntry } from './Model'
 import StudioEnvironment from './StudioEnvironment'
 
@@ -25,32 +26,44 @@ export default function Scene() {
   const selected: ModelEntry =
     MODELS.find((m) => m.label === modelId || m.id === modelId) ?? DEFAULT_MODEL
 
-  const { intensity, lightX, lightY, lightZ, shadow } = useControls('Lumière', {
-    intensity: {
-      value: 1,
-      min: 0,
-      max: 2,
-      step: 0.05,
-      label: 'Intensité',
-      hint: '0 = lumières directes éteintes (reflets conservés)',
-    },
-    lightX: { value: 4, min: -30, max: 30, step: 0.5, label: 'Position X' },
-    lightY: { value: 8, min: 1, max: 40, step: 0.5, label: 'Position Y' },
-    lightZ: { value: 6, min: -30, max: 30, step: 0.5, label: 'Position Z' },
-    shadow: {
-      value: true,
-      label: 'Ombre portée',
-      hint: 'Ombre réelle projetée par la lumière principale (visible sur le sol)',
-    },
-  })
+  const { intensity, lightX, lightY, lightZ, rotX, rotY, rotZ, shadow, showLight } =
+    useControls('Lumière', {
+      intensity: {
+        value: 1,
+        min: 0,
+        max: 2,
+        step: 0.05,
+        label: 'Intensité',
+        hint: '0 = lumières directes éteintes (reflets conservés)',
+      },
+      lightX: { value: 6, min: -30, max: 30, step: 0.5, label: 'Position X' },
+      lightY: { value: 12, min: 1, max: 40, step: 0.5, label: 'Position Y' },
+      lightZ: { value: 8, min: -30, max: 30, step: 0.5, label: 'Position Z' },
+      rotX: { value: -55, min: -180, max: 180, step: 1, label: 'Rotation X (°)' },
+      rotY: { value: 35, min: -180, max: 180, step: 1, label: 'Rotation Y (°)' },
+      rotZ: { value: 0, min: -180, max: 180, step: 1, label: 'Rotation Z (°)' },
+      shadow: {
+        value: true,
+        label: 'Ombre portée',
+        hint: 'Ombre réelle projetée par la lumière principale (visible sur le sol)',
+      },
+      showLight: {
+        value: true,
+        label: 'Afficher la source',
+        hint: 'Affiche un cube à la position de la lumière et une ligne de direction',
+      },
+    })
 
-  const { floor, wallBack, wallSide, wallColor, floorColor } = useControls('Studio', {
-    floor: { value: false, label: 'Sol' },
-    wallBack: { value: false, label: 'Mur fond' },
-    wallSide: { value: false, label: 'Mur côté' },
-    floorColor: { value: '#d9d9d9', label: 'Couleur sol' },
-    wallColor: { value: '#e8e8e8', label: 'Couleur murs' },
-  })
+  const { floor, wallBack, wallLeft, wallRight, wallColor, floorColor, size } =
+    useControls('Studio', {
+      floor: { value: false, label: 'Sol' },
+      wallBack: { value: false, label: 'Mur fond' },
+      wallLeft: { value: false, label: 'Mur gauche' },
+      wallRight: { value: false, label: 'Mur droit' },
+      size: { value: 20, min: 6, max: 120, step: 1, label: 'Taille sol' },
+      floorColor: { value: '#d9d9d9', label: 'Couleur sol' },
+      wallColor: { value: '#e8e8e8', label: 'Couleur murs' },
+    })
 
   const { transparentBg } = useControls('Capture', {
     transparentBg: {
@@ -83,6 +96,38 @@ export default function Scene() {
     }),
   })
 
+  const lightRef = useRef<DirectionalLight>(null!)
+  const targetObj = useMemo(() => new Object3D(), [])
+
+  // Cible de la lumière calculée à partir de sa rotation (en degrés).
+  const targetPos = useMemo(() => {
+    const e = new Euler(
+      (rotX * Math.PI) / 180,
+      (rotY * Math.PI) / 180,
+      (rotZ * Math.PI) / 180,
+      'XYZ',
+    )
+    const dir = new Vector3(0, -1, 0).applyEuler(e).normalize()
+    return new Vector3(lightX + dir.x * 15, lightY + dir.y * 15, lightZ + dir.z * 15)
+  }, [lightX, lightY, lightZ, rotX, rotY, rotZ])
+
+  useEffect(() => {
+    targetObj.position.copy(targetPos)
+    targetObj.updateMatrixWorld()
+    if (lightRef.current) {
+      lightRef.current.target = targetObj
+      lightRef.current.target.updateMatrixWorld()
+    }
+  }, [targetObj, targetPos])
+
+  const linePoints = useMemo(
+    () => [new Vector3(lightX, lightY, lightZ), targetPos.clone()],
+    [lightX, lightY, lightZ, targetPos],
+  )
+
+  const half = size / 2
+  const wallHeight = size
+
   return (
     <>
       <color attach="background" args={['#7a7f85']} />
@@ -93,42 +138,73 @@ export default function Scene() {
 
       {/* Éclairage studio */}
       <ambientLight intensity={0.25 * intensity} />
+      <primitive object={targetObj} />
       <directionalLight
+        ref={lightRef}
         position={[lightX, lightY, lightZ]}
         intensity={2.2 * intensity}
         castShadow={shadow}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
-        shadow-camera-left={-20}
-        shadow-camera-right={20}
-        shadow-camera-top={20}
-        shadow-camera-bottom={-20}
+        shadow-camera-left={-half}
+        shadow-camera-right={half}
+        shadow-camera-top={half}
+        shadow-camera-bottom={-half}
         shadow-camera-near={0.5}
-        shadow-camera-far={80}
+        shadow-camera-far={120}
       />
-      <directionalLight
-        position={[-5, 3, -4]}
-        intensity={0.9 * intensity}
-        color="#7aa2ff"
-      />
+      <directionalLight position={[-5, 3, -4]} intensity={0.9 * intensity} color="#7aa2ff" />
       <pointLight position={[0, 2.5, 5]} intensity={8 * intensity} distance={12} />
 
-      {/* Studio : sol et murs (optionnels) */}
+      {/* Représentation de la source lumineuse + direction */}
+      {showLight && (
+        <group>
+          <mesh position={[lightX, lightY, lightZ]}>
+            <boxGeometry args={[0.6, 0.6, 0.6]} />
+            <meshBasicMaterial color="#ffd24a" />
+          </mesh>
+          <line>
+            <bufferGeometry>
+              <bufferAttribute
+                attach="attributes-position"
+                args={[new Float32Array(linePoints.flatMap((p) => [p.x, p.y, p.z])), 3]}
+              />
+            </bufferGeometry>
+            <lineBasicMaterial color="#ffd24a" />
+          </line>
+        </group>
+      )}
+
+      {/* Studio : sol et murs (optionnels), murs placés aux extrémités du sol */}
       {floor && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow>
-          <planeGeometry args={[120, 120]} />
+          <planeGeometry args={[size, size]} />
           <meshStandardMaterial color={floorColor} roughness={0.92} metalness={0} />
         </mesh>
       )}
       {wallBack && (
-        <mesh position={[0, 20, -12]} receiveShadow castShadow>
-          <planeGeometry args={[120, 80]} />
+        <mesh position={[0, wallHeight / 2, -half]} receiveShadow>
+          <planeGeometry args={[size, wallHeight]} />
           <meshStandardMaterial color={wallColor} roughness={1} metalness={0} />
         </mesh>
       )}
-      {wallSide && (
-        <mesh position={[-12, 20, 0]} rotation={[0, Math.PI / 2, 0]} receiveShadow castShadow>
-          <planeGeometry args={[120, 80]} />
+      {wallLeft && (
+        <mesh
+          position={[-half, wallHeight / 2, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[size, wallHeight]} />
+          <meshStandardMaterial color={wallColor} roughness={1} metalness={0} />
+        </mesh>
+      )}
+      {wallRight && (
+        <mesh
+          position={[half, wallHeight / 2, 0]}
+          rotation={[0, -Math.PI / 2, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[size, wallHeight]} />
           <meshStandardMaterial color={wallColor} roughness={1} metalness={0} />
         </mesh>
       )}

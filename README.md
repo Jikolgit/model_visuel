@@ -59,9 +59,12 @@ et exporter des captures. Les valeurs sont mémorisées dans `localStorage`.
 | **Matériau → Type** | `MeshBasicMaterial`, `MeshStandardMaterial`, `MeshPhysicalMaterial` (défaut), `MeshToonMaterial`, `MeshPhongMaterial` — reconstruit les matériaux à la volée en conservant la texture |
 | **Matériau → Wireframe** | affiche les arêtes du maillage au lieu des surfaces (fonctionne avec tous les types) |
 | **Lumière → Intensité** | 0 = lumières directes éteintes (les reflets restent), 1 = réglage d'origine, 2 = lumière doublée |
-| **Lumière → Position X/Y/Z** | position de la lumière principale (déplace la direction de l'ombre) |
+| **Lumière → Position X/Y/Z** | position de la source lumineuse principale |
+| **Lumière → Rotation X/Y/Z** | orientation de la lumière (définit la direction de l'ombre) |
 | **Lumière → Ombre portée** | active/désactive l'ombre réelle projetée par la lumière principale |
-| **Studio → Sol / Mur fond / Mur côté** | affiche un sol et/ou des murs de studio (plans recevant l'ombre) |
+| **Lumière → Afficher la source** | affiche un cube à la position de la lumière et une ligne de direction |
+| **Studio → Sol / Mur fond / Mur gauche / Mur droit** | affiche un sol et des murs de studio (les murs sont placés aux extrémités du sol) |
+| **Studio → Taille sol** | taille du sol (et donc l'écartement des murs) |
 | **Studio → Couleur sol / murs** | couleur des plans du studio |
 | **Chrome → Activer le chrome** | désactive l'effet : le mesh chromé repasse en peinture satinée (panneau masqué pour Basic/Toon/Phong, le chrome n'existe que sur les matériaux PBR) |
 | Chrome → Intensité | 0 = peinture satinée, 1 = chrome complet |
