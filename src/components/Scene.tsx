@@ -2,7 +2,7 @@
 import { useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls, TransformControls } from '@react-three/drei'
 import { button, levaStore, useControls } from 'leva'
-import { DirectionalLight, Euler, Object3D, Vector3 } from 'three'
+import { Color, DirectionalLight, Euler, Object3D, Vector3 } from 'three'
 import type { Mesh } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import Model, { DEFAULT_MODEL, MODELS, type ModelEntry } from './Model'
@@ -141,14 +141,18 @@ export default function Scene() {
       label: 'Fond transparent',
       hint: 'Désactive le fond gris pour un PNG transparent (idéal CGTrader)',
     },
-    'Prendre une photo': button(() => {
-      const prevBackground = scene.background
-      const prevFog = scene.fog
+      'Prendre une photo': button(() => {
+        const prevBackground = scene.background
+        const prevFog = scene.fog
 
-      if (transparentBg) {
-        scene.background = null
-        scene.fog = null
-      }
+        if (transparentBg) {
+          scene.background = null
+          scene.fog = null
+        } else {
+          // Même avec un canvas alpha, une capture non transparente doit
+          // toujours avoir le fond studio gris.
+          scene.background = new Color('#7a7f85')
+        }
 
       gl.render(scene, camera)
       const dataUrl = gl.domElement.toDataURL('image/png')
