@@ -34,7 +34,8 @@ Le site est servi sur http://localhost:5173.
 index.html
 public/
   models/
-    moto_3/moto_3.glb       modèle autonome (texture embarquée)
+    moto_3/moto_3.glb                 modèle autonome (texture embarquée)
+    trone_behanzin/trone_behanzin.glb  idem
 scripts/
   pack_texture.py           injecte une texture palette dans un GLB (Blender headless)
 src/
@@ -49,25 +50,42 @@ src/
 
 ## Réglages (GUI)
 
-Un panneau **Leva** (en bas à droite) permet d'ajuster la finition chrome en direct :
+Un panneau **Leva** (en bas à droite) permet de choisir le modèle, régler la finition
+et exporter des captures. Les valeurs sont mémorisées dans `localStorage`.
 
 | Réglage | Effet |
 |---|---|
+| **Modèle → Choisir** | bascule entre `Moto 3` et `Trône Béhanzin` (recadrage automatique de la caméra) |
 | **Lumière → Intensité** | 0 = lumières directes éteintes (les reflets restent), 1 = réglage d'origine, 2 = lumière doublée |
 | **Chrome → Activer le chrome** | désactive l'effet : le mesh chromé repasse en peinture satinée (les autres curseurs sont masqués) |
 | Chrome → Intensité | 0 = peinture satinée, 1 = chrome complet |
 | Chrome → Rugosité | netteté des reflets (plus bas = miroir) |
 | Chrome → Reflets | intensité de la carte d'environnement |
+| **Capture → Fond transparent** | masque le fond gris pendant l'export (PNG transparent, idéal CGTrader) |
+| **Capture → Prendre une photo** | télécharge un PNG du rendu courant (`<id_modele>_<horodatage>.png`) |
 
 ## Scène actuelle
 
-Le modèle `moto_3` (7 887 triangles) est chargé depuis
-`public/models/moto_3/moto_3.glb`, recentré et posé sur le sol, avec ombre
-douce et caméra orbitale (glisser pour tourner, molette pour zoomer).
+Deux modèles sont disponibles, chacun dans son propre dossier avec sa texture
+embarquée dans le GLB :
+
+| Modèle | Fichier | Triangles | Texture |
+|---|---|---|---|
+| Moto 3 | `public/models/moto_3/moto_3.glb` | ~7 900 | palette 99×99 |
+| Trône Béhanzin | `public/models/trone_behanzin/trone_behanzin.glb` | ~31 600 | 1024×1024 |
+
+Les modèles sont recentrés sur X/Z, posés sur le sol et recadrés automatiquement
+(caméra 3/4, brouillard adapté à leur taille), avec ombre douce et caméra
+orbitale (glisser pour tourner, molette pour zoomer).
 Le fond est un gris studio (`#7a7f85`), identique à la couleur du brouillard.
 
-La texture d'origine était une palette 99×99 ; elle est embarquée dans le GLB
-avec un filtrage `NEAREST` pour éviter le mélange entre les cases de couleur.
+La texture est embarquée dans le GLB avec un filtrage `NEAREST` (Blender
+`Closest`) pour éviter le mélange entre les cases de couleur. Pour ajouter un
+modèle : déposer le `.glb` et sa texture, puis lancer :
+
+```bash
+blender --background --factory-startup --python scripts/pack_texture.py -- <source.glb> <texture.jpg> <sortie.glb>
+```
 
 La finition est appliquée **par mesh** :
 - `moto_3_body_chrom` → **chrome verni** (`MeshPhysicalMaterial` : `metalness 0.95`,
@@ -80,7 +98,7 @@ Les reflets viennent d'un studio virtuel fait de bandes lumineuses
 
 ## Prochaines étapes
 
-- Catalogue de modèles (manifeste `catalog.json` + grille)
+- Presets de capture (1920×1080 / 1200×1200, angles prédéfinis, fond au choix)
 - Fiche produit / prix reliés aux données du modèle
 - Paiement et livraison des fichiers après achat
 - Optimisation des assets (compression Draco / KTX2)

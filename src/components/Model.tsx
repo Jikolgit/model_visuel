@@ -1,10 +1,27 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
 import { useControls } from 'leva'
 import { Box3, MathUtils, MeshPhysicalMaterial, Vector3 } from 'three'
-import type { Material, Mesh, MeshStandardMaterial, Object3D } from 'three'
+import type { Material, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera } from 'three'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
-export const MODEL_URL = '/models/moto_3/moto_3.glb'
+export type ModelEntry = {
+  id: string
+  label: string
+  url: string
+}
+
+export const MODELS: ModelEntry[] = [
+  { id: 'moto_3', label: 'Moto 3', url: '/models/moto_3/moto_3.glb' },
+  {
+    id: 'trone_behanzin',
+    label: 'Trône Béhanzin',
+    url: '/models/trone_behanzin/trone_behanzin.glb',
+  },
+]
+
+export const DEFAULT_MODEL = MODELS[0]
 
 /** Seul le mesh dont le nœud contient « chrom » reçoit la finition chromée. */
 const CHROME_PATTERN = /chrom/i
@@ -73,12 +90,16 @@ function buildMaterial(source: Material, finish: Finish): Material {
 /**
  * Charge le modèle et le normalise :
  * - centré sur X/Z, posé sur le sol
- * - chrome sur `moto_3_body_chrom`, peinture ailleurs
+ * - chrome sur les meshes dont le nom contient « chrom » (sinon peinture)
  * - l'intensité du chrome est réglable dans le panneau « Chrome »
  */
-export default function Model() {
-  const { scene } = useGLTF(MODEL_URL)
+export default function Model({ url }: { url: string }) {
+  const { scene } = useGLTF(url)
   const chromeMaterials = useRef<MeshPhysicalMaterial[]>([])
+  const camera = useThree((s) => s.camera as PerspectiveCamera)
+  const controls = useThree((s) => s.controls as OrbitControlsImpl | undefined)
+  const rootScene = useThree((s) => s.scene)
+  const invalidate = useThree((s) => s.invalidate)
 
   const { enabled, intensity, roughness, envMapIntensity } = useControls('Chrome', {
     enabled: { value: true, label: 'Activer le chrome' },
@@ -109,6 +130,8 @@ export default function Model() {
     },
   })
 
+  const initialBounds = useRef<{ center: Vector3; minY: number } | null>(null)
+
   useMemo(() => {
     chromeMaterials.current = []
 
@@ -137,8 +160,37 @@ export default function Model() {
 
     const box = new Box3().setFromObject(scene)
     const center = box.getCenter(new Vector3())
-    scene.position.set(-center.x, -box.min.y, -center.z)
-  }, [scene])
+    const size = box.getSize(new Vector3())
+    if (!initialBounds.current) {
+      initialBounds.current = { center: center.clone(), minY: box.min.y }
+    }
+    const source = initialBounds.current
+    scene.position.set(-source.center.x, -source.minY, -source.center.z)
+
+    // Recadrage automatique : on ajuste la caméra/les contrôles à la taille du modèle
+    const maxDim = Math.max(size.x, size.y, size.z)
+    const fov = (camera.fov * Math.PI) / 180
+    const dist = (maxDim / 2) / Math.tan(fov / 2) * 1.6
+    camera.position.set(dist * 0.6, size.y * 0.5, dist * 0.75)
+    camera.near = Math.max(dist / 100, 0.01)
+    camera.far = dist * 100
+    camera.updateProjectionMatrix()
+
+    if (controls) {
+      controls.target.set(0, size.y * 0.45, 0)
+      controls.minDistance = dist * 0.4
+      controls.maxDistance = dist * 2.2
+      controls.update()
+    }
+
+    // Adapte le brouillard à la taille du modèle
+    const fog = rootScene.fog as unknown as { near: number; far: number } | null
+    if (fog && 'near' in fog) {
+      fog.near = dist * 2
+      fog.far = dist * 4
+    }
+    invalidate()
+  }, [scene, camera, controls, rootScene, invalidate])
 
   // Mise à jour en direct des matériaux chromés quand on bouge les curseurs.
   // Chrome désactivé = on retombe sur la peinture satinée (t = 0).
@@ -160,4 +212,4 @@ export default function Model() {
   return <primitive object={scene} />
 }
 
-useGLTF.preload(MODEL_URL)
+MODELS.forEach((m) => useGLTF.preload(m.url))

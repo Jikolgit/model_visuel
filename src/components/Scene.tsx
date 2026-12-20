@@ -1,8 +1,8 @@
-import { Suspense } from 'react'
+﻿import { Suspense } from 'react'
 import { useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import { button, useControls } from 'leva'
-import Model from './Model'
+import Model, { DEFAULT_MODEL, MODELS, type ModelEntry } from './Model'
 import StudioEnvironment from './StudioEnvironment'
 
 /**
@@ -14,6 +14,17 @@ export default function Scene() {
   const scene = useThree((state) => state.scene)
   const camera = useThree((state) => state.camera)
 
+  const { modelId } = useControls('Modèle', {
+    modelId: {
+      value: DEFAULT_MODEL.label,
+      options: MODELS.map((m) => m.label),
+      label: 'Choisir',
+    },
+  })
+
+  const selected: ModelEntry =
+    MODELS.find((m) => m.label === modelId || m.id === modelId) ?? DEFAULT_MODEL
+
   const { intensity } = useControls('Lumière', {
     intensity: {
       value: 1,
@@ -21,7 +32,7 @@ export default function Scene() {
       max: 2,
       step: 0.05,
       label: 'Intensité',
-      hint: '0 = lumières directes éteintes (reflets conservés)',
+      hint: "0 = lumières directes éteintes (reflets conservés)",
     },
   })
 
@@ -49,7 +60,7 @@ export default function Scene() {
 
       const link = document.createElement('a')
       link.href = dataUrl
-      link.download = `moto_3_${Date.now()}.png`
+      link.download = `${selected.id}_${Date.now()}.png`
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
@@ -82,7 +93,7 @@ export default function Scene() {
 
       {/* Modèle */}
       <Suspense fallback={null}>
-        <Model />
+        <Model key={selected.url} url={selected.url} />
       </Suspense>
 
       {/* Ombre douce au sol */}
@@ -100,8 +111,8 @@ export default function Scene() {
         makeDefault
         target={[0, 0.55, 0]}
         enablePan={false}
-        minDistance={2.5}
-        maxDistance={9}
+        minDistance={0.5}
+        maxDistance={200}
         minPolarAngle={0.15}
         maxPolarAngle={Math.PI / 2 - 0.04}
         enableDamping
