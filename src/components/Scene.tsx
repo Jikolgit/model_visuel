@@ -30,15 +30,54 @@ export default function Scene() {
   const selected: ModelEntry =
     MODELS.find((m) => m.label === modelId || m.id === modelId) ?? DEFAULT_MODEL
 
-  const { intensity, lightX, lightY, lightZ, rotX, rotY, rotZ, shadow, showLight, gizmoMode } =
-    useControls('Lumière', {
+  const {
+    intensity,
+    ambient,
+    fill,
+    point,
+    lightX,
+    lightY,
+    lightZ,
+    rotX,
+    rotY,
+    rotZ,
+    shadow,
+    showLight,
+    gizmoMode,
+  } = useControls(
+    'Lumière',
+    {
       intensity: {
         value: 1,
         min: 0,
         max: 2,
         step: 0.05,
         label: 'Intensité',
-        hint: '0 = lumières directes éteintes (reflets conservés)',
+        hint: 'Multiplie toutes les lumières directes (0 = éteintes, reflets conservés)',
+      },
+      ambient: {
+        value: 0.25,
+        min: 0,
+        max: 2,
+        step: 0.05,
+        label: 'Ambiance',
+        hint: 'Lumière globale qui éclaire aussi les ombres. Baisser = ombre plus sombre/visible.',
+      },
+      fill: {
+        value: 0.9,
+        min: 0,
+        max: 3,
+        step: 0.05,
+        label: 'Contre-jour',
+        hint: 'Remplissage bleu arrière. Baisser = ombre plus contrastée.',
+      },
+      point: {
+        value: 8,
+        min: 0,
+        max: 30,
+        step: 0.5,
+        label: 'Point',
+        hint: 'Lumière frontale ponctuelle. Baisser = ombre plus visible.',
       },
       lightX: { value: 6, min: -30, max: 30, step: 0.5, label: 'Position X' },
       lightY: { value: 12, min: 1, max: 40, step: 0.5, label: 'Position Y' },
@@ -195,7 +234,7 @@ export default function Scene() {
       <StudioEnvironment />
 
       {/* Éclairage studio */}
-      <ambientLight intensity={0.25 * intensity} />
+      <ambientLight intensity={ambient * intensity} />
       <primitive object={targetObj} />
       <directionalLight
         ref={lightRef}
@@ -211,8 +250,8 @@ export default function Scene() {
         shadow-camera-near={0.5}
         shadow-camera-far={120}
       />
-      <directionalLight position={[-5, 3, -4]} intensity={0.9 * intensity} color="#7aa2ff" />
-      <pointLight position={[0, 2.5, 5]} intensity={8 * intensity} distance={12} />
+      <directionalLight position={[-5, 3, -4]} intensity={fill * intensity} color="#7aa2ff" />
+      <pointLight position={[0, 2.5, 5]} intensity={point * intensity} distance={12} />
 
       {/* Représentation de la source lumineuse + direction, déplaçable au gizmo */}
       {showLight && (
