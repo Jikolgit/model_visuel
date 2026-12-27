@@ -29,6 +29,11 @@ export const MODELS: ModelEntry[] = [
     label: 'Trône Béhanzin',
     url: '/models/trone_behanzin/trone_behanzin.glb',
   },
+  {
+    id: 'tricycle_head',
+    label: 'Tricycle Head',
+    url: '/models/tricycle_head/tricycle_head.glb',
+  },
 ]
 
 export const DEFAULT_MODEL = MODELS[0]

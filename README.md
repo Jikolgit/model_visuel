@@ -36,6 +36,7 @@ public/
   models/
     moto_3/moto_3.glb                 modèle autonome (texture embarquée)
     trone_behanzin/trone_behanzin.glb  idem
+    tricycle_head/tricycle_head.glb    idem
 scripts/
   pack_texture.py           injecte une texture palette dans un GLB (Blender headless)
 src/
@@ -57,7 +58,7 @@ désactivé par défaut).
 
 | Réglage | Effet |
 |---|---|
-| **Modèle → Choisir** | bascule entre `Moto 3` et `Trône Béhanzin` (recadrage automatique de la caméra) |
+| **Modèle → Choisir** | bascule entre `Moto 3`, `Trône Béhanzin` et `Tricycle Head` (recadrage automatique de la caméra) |
 | **Matériau → Type** | `MeshBasicMaterial`, `MeshStandardMaterial`, `MeshPhysicalMaterial` (défaut), `MeshToonMaterial`, `MeshPhongMaterial` — reconstruit les matériaux à la volée en conservant la texture |
 | **Matériau → Wireframe** | affiche les arêtes du maillage au lieu des surfaces (fonctionne avec tous les types) |
 | **Lumière → Intensité** | 0 = lumières directes éteintes (les reflets restent), 1 = réglage d'origine, 2 = lumière doublée |
@@ -95,6 +96,7 @@ embarquée dans le GLB :
 |---|---|---|---|
 | Moto 3 | `public/models/moto_3/moto_3.glb` | ~7 900 | palette 99×99 |
 | Trône Béhanzin | `public/models/trone_behanzin/trone_behanzin.glb` | ~31 600 | 1024×1024 |
+| Tricycle Head | `public/models/tricycle_head/tricycle_head.glb` | — | selon le fichier source |
 
 Les modèles sont recentrés sur X/Z, posés sur le sol et recadrés automatiquement
 (caméra 3/4, brouillard adapté à leur taille), avec ombre douce et caméra
