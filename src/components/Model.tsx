@@ -30,9 +30,9 @@ export const MODELS: ModelEntry[] = [
     url: '/models/trone_behanzin/trone_behanzin.glb',
   },
   {
-    id: 'tricycle_head',
-    label: 'Tricycle Head',
-    url: '/models/tricycle_head/tricycle_head.glb',
+    id: 'tricycle',
+    label: 'Tricycle',
+    url: '/models/tricycle/tricycle.glb',
   },
 ]
 
