@@ -41,6 +41,9 @@ export const DEFAULT_MODEL = MODELS[0]
 /** Seul le mesh dont le nœud contient « chrom » reçoit la finition chromée. */
 const CHROME_PATTERN = /chrom/i
 
+/** Les vitres (ex. tricycle_glass) sont identifiées par le nom de leur nœud. */
+const GLASS_PATTERN = /glass|vitre|window/i
+
 const MATERIAL_TYPES = [
   'MeshBasicMaterial',
   'MeshStandardMaterial',
@@ -82,6 +85,17 @@ const PAINT: Finish = {
   envMapIntensity: 0.7,
 }
 
+/** Verre : brillant et légèrement teinté, indépendant du réglage chrome. */
+const GLASS: Finish = {
+  metalness: 0,
+  roughness: 0.06,
+  clearcoat: 1,
+  clearcoatRoughness: 0.03,
+  envMapIntensity: 1.2,
+}
+const GLASS_OPACITY = 0.28
+const GLASS_TINT = new Color('#dbe9f0')
+
 function nameChain(object: Object3D) {
   const names: string[] = []
   for (let node: Object3D | null = object; node; node = node.parent) {
@@ -91,16 +105,24 @@ function nameChain(object: Object3D) {
 }
 
 /** Reconstruit un matériau du type demandé en conservant la texture du GLB. */
-function buildMaterial(source: Material, finish: Finish, type: MaterialType): Material {
+function buildMaterial(
+  source: Material,
+  finish: Finish,
+  type: MaterialType,
+  glass = false,
+): Material {
   const base = source as MeshStandardMaterial
   const map = base.map ?? null
-  const color = base.color ? base.color.clone() : new Color('#ffffff')
+  const color = base.color
+    ? base.color.clone().lerp(GLASS_TINT, glass ? 0.85 : 0)
+    : new Color('#ffffff')
   const common = {
     map,
     color,
     side: base.side,
-    transparent: base.transparent,
-    opacity: base.opacity,
+    transparent: glass || base.transparent,
+    opacity: glass ? GLASS_OPACITY : base.opacity,
+    depthWrite: !glass,
     alphaTest: base.alphaTest,
     vertexColors: base.vertexColors,
   }
@@ -153,6 +175,7 @@ function buildMaterial(source: Material, finish: Finish, type: MaterialType): Ma
  * - centré sur X/Z, posé sur le sol
  * - type de matériau choisi dans le panneau « Matériau »
  * - chrome sur les meshes dont le nom contient « chrom » (sinon peinture)
+ * - vitres translucides sur les meshes dont le nom contient « glass »
  * - l'intensité du chrome est réglable dans le panneau « Chrome »
  */
 export default function Model({ url }: { url: string }) {
@@ -270,19 +293,24 @@ export default function Model({ url }: { url: string }) {
       const mesh = object as Mesh
       if (!mesh.isMesh) return
 
-      mesh.castShadow = true
-      mesh.receiveShadow = true
+      const chain = nameChain(mesh)
+      const isGlass = GLASS_PATTERN.test(chain)
+      const isChrome = !isGlass && CHROME_PATTERN.test(chain)
+      const finish = isGlass ? GLASS : isChrome ? CHROME : PAINT
+
+      // Une vitre transparente ne doit pas projeter d'ombre opaque.
+      mesh.castShadow = !isGlass
+      mesh.receiveShadow = !isGlass
 
       const source = originals.current.get(mesh)
       if (!source) return
 
-      const isChrome = CHROME_PATTERN.test(nameChain(mesh))
-      const finish = isChrome ? CHROME : PAINT
-
       const convert = (material: Material) => {
-        const built = buildMaterial(material, finish, materialType)
+        const built = buildMaterial(material, finish, materialType, isGlass)
         builtMaterials.current.push(built)
-        if (built instanceof MeshStandardMaterial) pbrMaterials.current.push(built)
+        if (!isGlass && built instanceof MeshStandardMaterial) {
+          pbrMaterials.current.push(built)
+        }
         return built
       }
 

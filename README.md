@@ -89,8 +89,7 @@ la hauteur de la fenêtre.
 
 ## Scène actuelle
 
-Deux modèles sont disponibles, chacun dans son propre dossier avec sa texture
-embarquée dans le GLB :
+Trois modèles sont disponibles, chacun dans son propre dossier :
 
 | Modèle | Fichier | Triangles | Texture |
 |---|---|---|---|
@@ -114,11 +113,13 @@ blender --background --factory-startup --python scripts/pack_texture.py -- <sour
 La finition est appliquée **par mesh** :
 - `moto_3_body_chrom` → **chrome verni** (`MeshPhysicalMaterial` : `metalness 0.95`,
   `roughness 0.1`, `clearcoat 1`, `clearcoatRoughness 0.03`)
+- `*_glass` / `vitre` / `window` (ex. `tricycle_glass`) → **verre translucide**
+  (`opacity 0.28`, teinte claire, brillant, sans ombre portée opaque, indépendant
+  du réglage chrome)
 - les autres meshes (corps, roues) → peinture satinée (`metalness 0.05`,
   `roughness 0.5`, vernis léger)
 
-Les reflets viennent d'un studio virtuel fait de bandes lumineuses
-(`Lightformer`), sans HDR à télécharger.
+L'unique source lumineuse est la lumière directionnelle pilotée par le gizmo.
 
 ## Prochaines étapes
 
