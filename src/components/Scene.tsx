@@ -129,12 +129,32 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
       }),
     }, { collapsed: true })
 
-  const { floor, wallBack, wallLeft, wallRight, wallColor, floorColor, size, scale, wallHeight } =
-    useControls('Studio', {
-      floor: { value: false, label: 'Sol' },
-      wallBack: { value: false, label: 'Mur fond' },
-      wallLeft: { value: false, label: 'Mur gauche' },
-      wallRight: { value: false, label: 'Mur droit' },
+  const {
+    floor,
+    wallBack,
+    wallLeft,
+    wallRight,
+    wallColor,
+    floorColor,
+    size,
+    scale,
+    wallHeight,
+    axes,
+    axesSize,
+  } = useControls('Studio', {
+    axes: { value: true, label: 'Axes XYZ' },
+    axesSize: {
+      value: 2,
+      min: 0.5,
+      max: 20,
+      step: 0.5,
+      label: 'Taille axes',
+      render: (get) => get('Studio.axes'),
+    },
+    floor: { value: false, label: 'Sol' },
+    wallBack: { value: false, label: 'Mur fond' },
+    wallLeft: { value: false, label: 'Mur gauche' },
+    wallRight: { value: false, label: 'Mur droit' },
       size: { value: 60, min: 10, max: 200, step: 1, label: 'Taille sol' },
       scale: {
         value: 1,
@@ -349,6 +369,9 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
           <meshStandardMaterial color={wallColor} roughness={1} metalness={0} />
         </mesh>
       )}
+
+      {/* Repère XYZ (X rouge, Y vert, Z bleu) */}
+      {axes && <axesHelper args={[axesSize]} position={[0, 0.001, 0]} />}
 
       {/* Modèle */}
       <Suspense fallback={null}>

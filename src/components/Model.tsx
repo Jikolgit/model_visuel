@@ -3,6 +3,7 @@ import { useGLTF } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useControls } from 'leva'
 import {
+  AddOperation,
   Box3,
   Color,
   MathUtils,
@@ -11,9 +12,11 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   MeshToonMaterial,
+  PMREMGenerator,
   Vector3,
 } from 'three'
-import type { Material, Mesh, Object3D, PerspectiveCamera } from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import type { Material, Mesh, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
 export type ModelEntry = {
@@ -85,16 +88,31 @@ const PAINT: Finish = {
   envMapIntensity: 0.7,
 }
 
-/** Verre : brillant et légèrement teinté, indépendant du réglage chrome. */
+/** Verre : brillant, légèrement teinté et coiffé d'un reflet studio discret. */
 const GLASS: Finish = {
   metalness: 0,
-  roughness: 0.06,
-  clearcoat: 1,
-  clearcoatRoughness: 0.03,
-  envMapIntensity: 1.2,
+  roughness: 0.05,
+  clearcoat: 0.9,
+  clearcoatRoughness: 0.05,
+  envMapIntensity: 0.75,
 }
 const GLASS_OPACITY = 0.28
 const GLASS_TINT = new Color('#dbe9f0')
+
+/** Environnement studio procédural (aucun fichier HDR à télécharger), mise en cache par renderer. */
+const STUDIO_ENVS = new WeakMap<WebGLRenderer, Texture>()
+function getStudioEnv(gl: WebGLRenderer) {
+  let env = STUDIO_ENVS.get(gl)
+  if (!env) {
+    const pmrem = new PMREMGenerator(gl)
+    const room = new RoomEnvironment()
+    env = pmrem.fromScene(room, 0.04).texture
+    room.dispose()
+    pmrem.dispose()
+    STUDIO_ENVS.set(gl, env)
+  }
+  return env
+}
 
 function nameChain(object: Object3D) {
   const names: string[] = []
@@ -110,6 +128,7 @@ function buildMaterial(
   finish: Finish,
   type: MaterialType,
   glass = false,
+  envMap?: Texture,
 ): Material {
   const base = source as MeshStandardMaterial
   const map = base.map ?? null
@@ -126,6 +145,9 @@ function buildMaterial(
     alphaTest: base.alphaTest,
     vertexColors: base.vertexColors,
   }
+  // Seul le verre reçoit ce reflet : les autres matériaux gardent leur rendu d'origine.
+  const reflection =
+    glass && envMap ? { envMap, envMapIntensity: GLASS.envMapIntensity } : {}
 
   switch (type) {
     case 'MeshBasicMaterial':
@@ -133,16 +155,17 @@ function buildMaterial(
     case 'MeshStandardMaterial':
       return new MeshStandardMaterial({
         ...common,
+        ...reflection,
         normalMap: base.normalMap ?? null,
         aoMap: base.aoMap ?? null,
         flatShading: base.flatShading,
         metalness: finish.metalness,
         roughness: finish.roughness,
-        envMapIntensity: finish.envMapIntensity,
       })
     case 'MeshPhysicalMaterial':
       return new MeshPhysicalMaterial({
         ...common,
+        ...reflection,
         normalMap: base.normalMap ?? null,
         aoMap: base.aoMap ?? null,
         flatShading: base.flatShading,
@@ -150,7 +173,7 @@ function buildMaterial(
         roughness: finish.roughness,
         clearcoat: finish.clearcoat,
         clearcoatRoughness: finish.clearcoatRoughness,
-        envMapIntensity: finish.envMapIntensity,
+        ior: glass ? 1.45 : 1.5,
       })
     case 'MeshToonMaterial':
       return new MeshToonMaterial({
@@ -161,6 +184,9 @@ function buildMaterial(
     case 'MeshPhongMaterial':
       return new MeshPhongMaterial({
         ...common,
+        ...(glass && envMap
+          ? { envMap, reflectivity: 0.35, combine: AddOperation }
+          : {}),
         normalMap: base.normalMap ?? null,
         aoMap: base.aoMap ?? null,
         flatShading: base.flatShading,
@@ -180,10 +206,12 @@ function buildMaterial(
  */
 export default function Model({ url }: { url: string }) {
   const { scene } = useGLTF(url)
+  const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera as PerspectiveCamera)
   const controls = useThree((s) => s.controls as OrbitControlsImpl | undefined)
   const rootScene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
+  const glassEnv = useMemo(() => getStudioEnv(gl), [gl])
 
   const { type: materialType, wireframe } = useControls('Matériau', {
     type: {
@@ -306,7 +334,7 @@ export default function Model({ url }: { url: string }) {
       if (!source) return
 
       const convert = (material: Material) => {
-        const built = buildMaterial(material, finish, materialType, isGlass)
+        const built = buildMaterial(material, finish, materialType, isGlass, glassEnv)
         builtMaterials.current.push(built)
         if (!isGlass && built instanceof MeshStandardMaterial) {
           pbrMaterials.current.push(built)
@@ -317,7 +345,7 @@ export default function Model({ url }: { url: string }) {
       mesh.material = Array.isArray(source) ? source.map(convert) : convert(source)
     })
     invalidate()
-  }, [scene, materialType, invalidate])
+  }, [scene, materialType, glassEnv, invalidate])
 
   // Affichage fil de fer, appliqué à tous les types de matériaux.
   useEffect(() => {
