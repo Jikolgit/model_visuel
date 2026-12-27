@@ -96,7 +96,7 @@ Trois modèles sont disponibles, chacun dans son propre dossier :
 |---|---|---|---|
 | Moto 3 | `public/models/moto_3/moto_3.glb` | ~7 900 | palette 99×99 |
 | Trône Béhanzin | `public/models/trone_behanzin/trone_behanzin.glb` | ~31 600 | 1024×1024 |
-| Tricycle | `public/models/tricycle/tricycle.glb` | — | 6 matériaux PBR `doubleSided`, texture PNG 360×225 embarquée |
+| Tricycle | `public/models/tricycle/tricycle.glb` | — | 7 matériaux PBR `doubleSided`, texture PNG 360×225 embarquée |
 
 Pour changer la couleur d'un matériau sans repasser par Blender :
 ```bash
