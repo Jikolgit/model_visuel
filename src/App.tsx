@@ -33,6 +33,7 @@ export default function App() {
     <div className="app">
       <main className="viewport">
         <Canvas
+          flat
           shadows="percentage"
           dpr={[1, 2]}
           camera={{ position: [3.2, 1.9, 3.6], fov: 42 }}
