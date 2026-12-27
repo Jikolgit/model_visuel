@@ -61,7 +61,8 @@ désactivé par défaut).
 | **Modèle → Choisir** | bascule entre `Moto 3`, `Trône Béhanzin` et `Tricycle` (recadrage automatique de la caméra) |
 | **Matériau → Type** | `MeshBasicMaterial`, `MeshStandardMaterial`, `MeshPhysicalMaterial` (défaut), `MeshToonMaterial`, `MeshPhongMaterial` — reconstruit les matériaux à la volée en conservant la texture |
 | **Matériau → Wireframe** | affiche les arêtes du maillage au lieu des surfaces (fonctionne avec tous les types) |
-| **Lumière → Intensité** | 0 = lumières directes éteintes (les reflets restent), 1 = réglage d'origine, 2 = lumière doublée |
+| **Lumière → Intensité** | multiplie la lumière directionnelle (0 = éteinte, 1 = réglage d'origine, 2 = doublée) |
+| **Lumière → Intensité ambiante** | lumière ambiante uniforme (défaut 0,35 ; 0 = aucune ambiance) qui éclaire les zones à l'ombre |
 | **Lumière** | une seule lumière directionnelle est utilisée ; elle est contrôlable avec le gizmo et projette les ombres |
 | **Lumière → Position X/Y/Z** | position de la source lumineuse principale |
 | **Lumière → Rotation X/Y/Z** | orientation de la lumière (définit la direction de l'ombre) |
@@ -119,7 +120,8 @@ La finition est appliquée **par mesh** :
 - les autres meshes (corps, roues) → peinture satinée (`metalness 0.05`,
   `roughness 0.5`, vernis léger)
 
-L'unique source lumineuse est la lumière directionnelle pilotée par le gizmo.
+L'éclairage combine une lumière ambiante réglable (`Lumière → Intensité ambiante`)
+et l'unique lumière directionnelle pilotée par le gizmo.
 
 ## Prochaines étapes
 

@@ -36,6 +36,7 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
 
   const {
     intensity,
+    ambientIntensity,
     lightX,
     lightY,
     lightZ,
@@ -57,7 +58,15 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
         max: 2,
         step: 0.05,
         label: 'Intensité',
-        hint: 'Multiplie toutes les lumières directes (0 = éteintes, reflets conservés)',
+        hint: 'Multiplie la lumière directionnelle du gizmo (0 = éteinte)',
+      },
+      ambientIntensity: {
+        value: 0.35,
+        min: 0,
+        max: 2,
+        step: 0.05,
+        label: 'Intensité ambiante',
+        hint: 'Lumière ambiante uniforme qui éclaire les zones à l’ombre',
       },
       lightX: { value: 6, min: -30, max: 30, step: 0.5, label: 'Position X' },
       lightY: { value: 12, min: 1, max: 40, step: 0.5, label: 'Position Y' },
@@ -231,7 +240,8 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
       <color attach="background" args={['#7a7f85']} />
       <fog attach="fog" args={['#7a7f85', 12, 24]} />
 
-      {/* Éclairage studio */}
+      {/* Éclairage studio : ambiance uniforme + unique lumière directionnelle pilotée par le gizmo */}
+      <ambientLight intensity={ambientIntensity} />
       <primitive object={targetObj} />
       <directionalLight
         ref={lightRef}
