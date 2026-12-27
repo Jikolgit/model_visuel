@@ -62,7 +62,7 @@ désactivé par défaut).
 | **Matériau → Type** | `MeshBasicMaterial`, `MeshStandardMaterial`, `MeshPhysicalMaterial` (défaut), `MeshToonMaterial`, `MeshPhongMaterial` — reconstruit les matériaux à la volée en conservant la texture |
 | **Matériau → Wireframe** | affiche les arêtes du maillage au lieu des surfaces (fonctionne avec tous les types) |
 | **Lumière → Intensité** | multiplie la lumière directionnelle (0 = éteinte, 1 = réglage d'origine, 2 = doublée) |
-| **Lumière → Intensité ambiante** | lumière ambiante uniforme (défaut 0,35 ; 0 = aucune ambiance) qui éclaire les zones à l'ombre |
+| **Lumière → Intensité ambiante** | lumière ambiante uniforme (hémisphère, défaut 1,2 ; 0 = aucune ambiance) qui éclaire les zones à l'ombre |
 | **Lumière** | une seule lumière directionnelle est utilisée ; elle est contrôlable avec le gizmo et projette les ombres |
 | **Lumière → Position X/Y/Z** | position de la source lumineuse principale |
 | **Lumière → Rotation X/Y/Z** | orientation de la lumière (définit la direction de l'ombre) |
