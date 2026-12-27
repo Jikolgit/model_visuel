@@ -98,6 +98,12 @@ Trois modèles sont disponibles, chacun dans son propre dossier :
 | Trône Béhanzin | `public/models/trone_behanzin/trone_behanzin.glb` | ~31 600 | 1024×1024 |
 | Tricycle | `public/models/tricycle/tricycle.glb` | — | 6 matériaux PBR `doubleSided`, texture PNG 360×225 embarquée |
 
+Pour changer la couleur d'un matériau sans repasser par Blender :
+```bash
+node scripts/tint_glb_material.js public/models/tricycle/tricycle.glb tricycle_vtc "#60B0E0"
+```
+(`tricycle_vtc`, la carrosserie du Tricycle, est bleu ciel `#60B0E0` d'après la photo de référence.)
+
 Les modèles sont recentrés sur X/Z, posés sur le sol et recadrés automatiquement
 (caméra 3/4, brouillard adapté à leur taille), avec ombre douce et caméra
 orbitale (glisser pour tourner, molette pour zoomer).
