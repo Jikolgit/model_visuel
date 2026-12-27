@@ -22,17 +22,23 @@ body {
 }
 
 .app {
-  position: relative;
+  display: flex;
   height: 100%;
   width: 100%;
 }
 
-.app canvas {
+.viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.viewport canvas {
   display: block;
 }
 
 /* Vignette légère pour asseoir le rendu */
-.app::after {
+.viewport::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -81,29 +87,6 @@ body {
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.4);
   backdrop-filter: blur(8px);
-}
-
-/* ---- Aide en bas ---- */
-.hint {
-  position: absolute;
-  bottom: 1.25rem;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 1.25rem;
-  font-size: 0.78rem;
-  color: #2b313a;
-  pointer-events: none;
-}
-
-.hint kbd {
-  font: inherit;
-  font-size: 0.72rem;
-  padding: 0.15rem 0.45rem;
-  border-radius: 6px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  background: rgba(15, 23, 42, 0.5);
-  color: #c9d3e3;
 }
 
 /* ---- Écran de chargement ---- */
@@ -255,49 +238,163 @@ body {
   accent-color: #8aa4ff;
 }
 
-/* ---- Panneau de réglages (Leva) ---- */
-.leva-host {
-  position: absolute;
-  right: 1.5rem;
-  bottom: 3.25rem;
-  z-index: 5;
-  width: min(280px, calc(100vw - 3rem));
-  /* Le panneau peut dépasser la hauteur de la fenêtre : on le fait défiler. */
-  max-height: calc(100vh - 5.5rem);
+/* ---- Barre latérale ---- */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 300px;
+  background: #adadad;
+  border-left: 1px solid #3a3a3a;
+  color: #fff;
+  font-family: Cambria, 'PT Serif', Georgia, serif;
+}
+
+.sidebar.is-collapsed {
+  width: 52px;
+}
+
+.sidebar-head {
+  height: 72px;
+  flex-shrink: 0;
+  padding: 10px;
+}
+
+.sidebar-toggle {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: #af1515;
+  border: 1px solid #4a0808;
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: #c61c1c;
+}
+
+.sidebar-panels {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
 }
 
-.leva-host::-webkit-scrollbar {
-  width: 8px;
+.panel {
+  background: #767676;
+  border-top: 1px solid #333;
 }
 
-.leva-host::-webkit-scrollbar-track {
-  background: transparent;
+.panel:last-child {
+  border-bottom: 1px solid #333;
 }
 
-.leva-host::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.45);
+.panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
 }
 
-.leva-host::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.75);
+.panel-title:hover {
+  background: #6b6b6b;
+}
+
+.panel-arrow {
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 10px solid #fff;
+}
+
+.panel-title[aria-expanded='true'] .panel-arrow {
+  border-top: 0;
+  border-bottom: 10px solid #fff;
+}
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.5rem 0.9rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.option-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.option input,
+.option select {
+  accent-color: #af1515;
+  font: inherit;
+}
+
+.option select,
+.option input[type='color'] {
+  width: 100%;
+  color-scheme: light;
+}
+
+.option-range {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.option-range input {
+  flex: 1;
+  min-width: 0;
+}
+
+.option-range output {
+  min-width: 3.2em;
+  text-align: right;
+}
+
+.option-button {
+  padding: 0.35rem;
+  border: 1px solid #333;
+  background: #adadad;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sidebar button:focus-visible,
+.sidebar input:focus-visible,
+.sidebar select:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
 }
 
 /* ---- Mobile ---- */
 @media (max-width: 720px) {
-  .tag,
-  .hint {
+  .tag {
     display: none;
   }
 
-  .leva-host {
-    right: 1rem;
-    bottom: 1rem;
-    width: min(260px, calc(100vw - 2rem));
+  .sidebar {
+    width: min(240px, 65vw);
+  }
+
+  .sidebar.is-collapsed {
+    width: 52px;
   }
 
   .capture-controls {
