@@ -1,4 +1,4 @@
-﻿import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls, TransformControls } from '@react-three/drei'
 import { button, levaStore, useControls } from 'leva'
@@ -61,26 +61,26 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
         hint: 'Multiplie la lumière directionnelle du gizmo (0 = éteinte)',
       },
       ambientIntensity: {
-        value: 0.35,
+        value: 1.2,
         min: 0,
         max: 2,
         step: 0.05,
         label: 'Intensité ambiante',
         hint: 'Lumière ambiante uniforme qui éclaire les zones à l’ombre',
       },
-      lightX: { value: 6, min: -30, max: 30, step: 0.5, label: 'Position X' },
-      lightY: { value: 12, min: 1, max: 40, step: 0.5, label: 'Position Y' },
-      lightZ: { value: 8, min: -30, max: 30, step: 0.5, label: 'Position Z' },
-      rotX: { value: -55, min: -180, max: 180, step: 1, label: 'Rotation X (°)' },
-      rotY: { value: 35, min: -180, max: 180, step: 1, label: 'Rotation Y (°)' },
-      rotZ: { value: 0, min: -180, max: 180, step: 1, label: 'Rotation Z (°)' },
+      lightX: { value: 3, min: -30, max: 30, step: 0.5, label: 'Position X' },
+      lightY: { value: 6, min: 1, max: 40, step: 0.5, label: 'Position Y' },
+      lightZ: { value: 4, min: -30, max: 30, step: 0.5, label: 'Position Z' },
+      rotX: { value: 34, min: -180, max: 180, step: 1, label: 'Rotation X (°)' },
+      rotY: { value: 0, min: -180, max: 180, step: 1, label: 'Rotation Y (°)' },
+      rotZ: { value: -23, min: -180, max: 180, step: 1, label: 'Rotation Z (°)' },
       shadow: {
-        value: true,
+        value: false,
         label: 'Ombre portée',
         hint: 'Ombre réelle projetée par la lumière principale (visible sur le sol)',
       },
       shadowDensity: {
-        value: 0.6,
+        value: 0,
         min: 0,
         max: 1,
         step: 0.05,
@@ -102,7 +102,7 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
         hint: 'Plus élevé = ombre plus précise, mais plus coûteuse',
       },
       showLight: {
-        value: true,
+        value: false,
         label: 'Afficher la source',
         hint: 'Affiche un cube à la position de la lumière et une ligne de direction',
       },
@@ -260,13 +260,14 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
       <color attach="background" args={['#7a7f85']} />
       <fog attach="fog" args={['#7a7f85', 12, 24]} />
 
-      {/* Éclairage studio : ambiance uniforme + unique lumière directionnelle pilotée par le gizmo */}
-      <ambientLight intensity={ambientIntensity} />
+      {/* Éclairage studio : mêmes lumières que le visualiseur de CTN Race */}
+      <hemisphereLight args={[0xffffff, 0x444444]} intensity={ambientIntensity} />
+      <directionalLight position={[-4, 2, -3]} intensity={0.6} />
       <primitive object={targetObj} />
       <directionalLight
         ref={lightRef}
         position={[lightX, lightY, lightZ]}
-        intensity={2.2 * intensity}
+        intensity={2 * intensity}
         castShadow={shadow}
         shadow-mapSize={[shadowResolution, shadowResolution]}
         shadow-radius={shadowSoftness}

@@ -13,6 +13,7 @@ import {
   MeshStandardMaterial,
   MeshToonMaterial,
   PMREMGenerator,
+  SRGBColorSpace,
   Vector3,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -132,6 +133,7 @@ function buildMaterial(
 ): Material {
   const base = source as MeshStandardMaterial
   const map = base.map ?? null
+  if (map) map.colorSpace = SRGBColorSpace
   const color = base.color
     ? base.color.clone().lerp(GLASS_TINT, glass ? 0.85 : 0)
     : new Color('#ffffff')
