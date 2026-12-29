@@ -38,6 +38,11 @@ export const MODELS: ModelEntry[] = [
     label: 'Tricycle',
     url: '/models/tricycle/tricycle.glb',
   },
+  {
+    id: 'tricycle_vtc',
+    label: 'Tricycle VTC',
+    url: '/models/tricycle_vtc/tricycle_vtc.glb',
+  },
 ]
 
 export const DEFAULT_MODEL = MODELS[0]
@@ -92,12 +97,13 @@ const PAINT: Finish = {
 /** Verre : brillant, légèrement teinté et coiffé d'un reflet studio discret. */
 const GLASS: Finish = {
   metalness: 0,
-  roughness: 0.05,
-  clearcoat: 0.9,
-  clearcoatRoughness: 0.05,
-  envMapIntensity: 0.75,
+  roughness: 0.02,
+  clearcoat: 1,
+  clearcoatRoughness: 0.02,
+  // Les reflets sont atténués par l'opacité : on les renforce pour qu'ils restent visibles.
+  envMapIntensity: 2,
 }
-const GLASS_OPACITY = 0.28
+const GLASS_OPACITY = 0.25
 const GLASS_TINT = new Color('#dbe9f0')
 
 /** Environnement studio procédural (aucun fichier HDR à télécharger), mise en cache par renderer. */
@@ -132,7 +138,7 @@ function buildMaterial(
   envMap?: Texture,
 ): Material {
   const base = source as MeshStandardMaterial
-  const map = base.map ?? null
+  const map = glass ? null : (base.map ?? null)
   if (map) map.colorSpace = SRGBColorSpace
   const color = base.color
     ? base.color.clone().lerp(GLASS_TINT, glass ? 0.85 : 0)
