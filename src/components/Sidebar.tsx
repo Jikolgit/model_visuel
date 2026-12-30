@@ -8,6 +8,7 @@ const PANELS = [
   { folder: 'Matériau', title: 'Matériau' },
   { folder: 'Chrome', title: 'Chrome' },
   { folder: 'Studio', title: 'Studio' },
+  { folder: 'Affichage', title: 'Affichage' },
 ]
 
 /** Redessine la barre à chaque changement du store (réglages, gizmo, changement de modèle). */

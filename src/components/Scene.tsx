@@ -34,6 +34,20 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
   const selected: ModelEntry =
     MODELS.find((m) => m.label === modelId || m.id === modelId) ?? DEFAULT_MODEL
 
+  // Repères d'aide : panneau « Affichage » de la barre latérale.
+  const { axes, axesSize, grid } = useControls('Affichage', {
+    axes: { value: true, label: 'Axes XYZ' },
+    axesSize: {
+      value: 2,
+      min: 0.5,
+      max: 20,
+      step: 0.5,
+      label: 'Taille axes',
+      render: (get) => get('Affichage.axes'),
+    },
+    grid: { value: false, label: 'Grille' },
+  }, { collapsed: true })
+
   const {
     intensity,
     ambientIntensity,
@@ -139,18 +153,7 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
     size,
     scale,
     wallHeight,
-    axes,
-    axesSize,
   } = useControls('Studio', {
-    axes: { value: true, label: 'Axes XYZ' },
-    axesSize: {
-      value: 2,
-      min: 0.5,
-      max: 20,
-      step: 0.5,
-      label: 'Taille axes',
-      render: (get) => get('Studio.axes'),
-    },
     floor: { value: false, label: 'Sol' },
     wallBack: { value: false, label: 'Mur fond' },
     wallLeft: { value: false, label: 'Mur gauche' },
@@ -372,7 +375,10 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
       )}
 
       {/* Repère XYZ (X rouge, Y vert, Z bleu) */}
-      {axes && <axesHelper args={[axesSize]} position={[0, 0.001, 0]} />}
+      {axes && <axesHelper args={[axesSize]} position={[0, 0.004, 0]} />}
+
+      {/* Grille de 8 m, une case tous les 50 cm */}
+      {grid && <gridHelper args={[8, 16, '#33383e', '#4b5158']} position={[0, 0.002, 0]} />}
 
       {/* Modèle */}
       <Suspense fallback={null}>
@@ -380,7 +386,7 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
       </Suspense>
 
       {/* Ombre douce au sol (masquée quand le vrai sol + ombre portée sont actifs) */}
-      {!floor && (
+      {!floor && shadowDensity > 0 && (
         <ContactShadows
           position={[0, 0, 0]}
           opacity={shadowDensity}
