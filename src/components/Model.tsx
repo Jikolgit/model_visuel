@@ -5,6 +5,7 @@ import { useControls } from 'leva'
 import {
   AddOperation,
   Box3,
+  BufferGeometry,
   Color,
   MathUtils,
   MeshBasicMaterial,
@@ -19,7 +20,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Material, Mesh, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import Headlight, { Halo, type HeadlightPlacement } from './Headlight'
+import { Beam, Halo } from './Headlight'
 
 export type ModelEntry = {
   id: string
@@ -267,8 +268,8 @@ export default function Model({ url }: { url: string }) {
         render: (get) => selectedEntry(get)?.headlight !== undefined,
       },
       beamLength: {
-        value: 1.4,
-        min: 0.3,
+        value: 1,
+        min: 0.5,
         max: 4,
         step: 0.1,
         label: 'Longueur du faisceau',
@@ -314,6 +315,8 @@ export default function Model({ url }: { url: string }) {
     return () => window.clearInterval(timer)
   }, [signals, signalsOn])
   const { scene } = useGLTF(url)
+  // Retirés avant le cadrage, pour que les faisceaux ne changent pas la taille du véhicule.
+  const cones = useMemo(() => detachCones(scene), [scene])
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera as PerspectiveCamera)
   const controls = useThree((s) => s.controls as OrbitControlsImpl | undefined)
@@ -434,6 +437,22 @@ export default function Model({ url }: { url: string }) {
     signals,
   ])
 
+  // Les cônes suivent le recentrage appliqué au véhicule.
+  const beams = useMemo(
+    () =>
+      cones.map(({ name, geometry }) => ({
+        name,
+        geometry: geometry
+          .clone()
+          .translate(scene.position.x, scene.position.y, scene.position.z),
+      })),
+    [cones, scene, lamps],
+  )
+  const coneOf = (pattern?: RegExp) => beams.find((b) => pattern?.test(b.name))?.geometry
+  const headCone = coneOf(headlight)
+  const tailCone = coneOf(taillight)
+  const signalCone = coneOf(signals)
+
   // Reconstruit les matériaux quand le type change.
   useEffect(() => {
     for (const material of builtMaterials.current) material.dispose()
@@ -523,12 +542,33 @@ export default function Model({ url }: { url: string }) {
   return (
     <>
       <primitive object={scene} />
-      {lit && lamps.head && (
-        <Headlight
-          {...lamps.head}
-          length={beamLength}
+      {lit && lamps.head && headCone && (
+        <Beam
+          cone={headCone}
+          origin={lamps.head.position}
+          direction={lamps.head.direction}
+          color="#ffffff"
           strength={beamStrength}
-          haloSize={haloSize}
+          length={beamLength}
+        />
+      )}
+      {lit && lamps.head && <Halo position={lamps.head.position} size={haloSize} color="#ffffff" />}
+      {tailOn && lamps.tailSource && tailCone && (
+        <Beam
+          cone={tailCone}
+          origin={lamps.tailSource.position}
+          direction={lamps.tailSource.direction}
+          color={TAIL_COLOR}
+          strength={0.7}
+        />
+      )}
+      {signalsOn && blink && lamps.signalSource && signalCone && (
+        <Beam
+          cone={signalCone}
+          origin={lamps.signalSource.position}
+          direction={lamps.signalSource.direction}
+          color={SIGNAL_COLOR}
+          strength={0.7}
         />
       )}
       {tailOn && lamps.tail.map((halo, i) => <Halo key={i} {...halo} color={TAIL_COLOR} />)}
@@ -537,6 +577,29 @@ export default function Model({ url }: { url: string }) {
         lamps.signals.map((halo, i) => <Halo key={i} {...halo} color={SIGNAL_COLOR} />)}
     </>
   )
+}
+
+/**
+ * Sort du modèle les cônes modélisés pour les lumières (objets « …_light ») et renvoie
+ * leur géométrie. Le résultat est mémorisé, car le GLB reste en cache.
+ */
+function detachCones(scene: Object3D): { name: string; geometry: BufferGeometry }[] {
+  if (!scene.userData.cones) {
+    scene.updateMatrixWorld(true)
+    const found: Mesh[] = []
+    scene.traverse((object) => {
+      if ((object as Mesh).isMesh && /_light$/i.test(object.name)) found.push(object as Mesh)
+    })
+    const toModel = scene.matrixWorld.clone().invert()
+    scene.userData.cones = found.map((mesh) => {
+      const geometry = mesh.geometry
+        .clone()
+        .applyMatrix4(toModel.clone().multiply(mesh.matrixWorld))
+      mesh.removeFromParent()
+      return { name: mesh.name, geometry }
+    })
+  }
+  return scene.userData.cones
 }
 
 /**
@@ -580,14 +643,13 @@ function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, si
   const rear = find(taillight)
   const blinkers = find(signals)
 
-  let head: HeadlightPlacement | null = null
+  let head: { position: Vector3; direction: Vector3 } | null = null
   if (front) {
     const { center: middle, size } = measure(points(front))
     const direction = new Vector3(0, 0, Math.sign(middle.z - center.z) || -1)
     head = {
       position: middle.addScaledVector(direction, size.z / 2),
       direction,
-      radius: size.x / 2,
     }
   }
 
@@ -610,7 +672,21 @@ function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, si
       .map((side) => rearHalo(side, 3.5))
   }
 
-  return { head, tail, signals: blinkerHalos }
+  // Point de départ des faisceaux arrière.
+  const backward = new Vector3(0, 0, -(head?.direction.z ?? -1))
+  const rearFace = (lamp?: Object3D) => {
+    if (!lamp) return null
+    const { center: middle, size } = measure(points(lamp))
+    return { position: middle.addScaledVector(backward, size.z / 2), direction: backward }
+  }
+
+  return {
+    head,
+    tail,
+    signals: blinkerHalos,
+    tailSource: rearFace(rear),
+    signalSource: rearFace(blinkers),
+  }
 }
 
 MODELS.forEach((m) => useGLTF.preload(m.url))

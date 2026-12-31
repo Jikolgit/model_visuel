@@ -1,5 +1,14 @@
 import { useEffect, useMemo } from 'react'
-import { AdditiveBlending, CanvasTexture, DoubleSide, Quaternion, ShaderMaterial, Vector3 } from 'three'
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  ShaderMaterial,
+  Vector3,
+} from 'three'
 
 export type HeadlightPlacement = {
   /** Centre de la face avant du phare. */
@@ -8,12 +17,6 @@ export type HeadlightPlacement = {
   direction: Vector3
   /** Demi-largeur du phare. */
   radius: number
-}
-
-type HeadlightProps = HeadlightPlacement & {
-  length: number
-  strength: number
-  haloSize: number
 }
 
 /** Halo rond qui fait toujours face à la caméra. */
@@ -30,15 +33,16 @@ function haloTexture(color: string) {
   return new CanvasTexture(canvas)
 }
 
-/** Faisceau de lampe torche : un cône aux bords flous qui s'estompe avec la distance. */
-function beamMaterial() {
+/** Faisceau : bords flous, qui s'estompe en s'éloignant du feu. */
+function beamMaterial(color: string) {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
     side: DoubleSide,
-    uniforms: { strength: { value: 0.55 } },
+    uniforms: { strength: { value: 0.55 }, tint: { value: new Color(color) } },
     vertexShader: /* glsl */ `
+      attribute float along;
       varying vec3 vNormal;
       varying vec3 vView;
       varying float vAlong;
@@ -46,21 +50,61 @@ function beamMaterial() {
         vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * normal);
         vView = -viewPosition.xyz;
-        vAlong = uv.y; // 1 au phare, 0 au bout du faisceau
+        vAlong = along; // 1 au feu, 0 au bout du faisceau
         gl_Position = projectionMatrix * viewPosition;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform float strength;
+      uniform vec3 tint;
       varying vec3 vNormal;
       varying vec3 vView;
       varying float vAlong;
       void main() {
         float soft = pow(abs(dot(normalize(vNormal), normalize(vView))), 2.0);
-        gl_FragColor = vec4(vec3(1.0), strength * soft * pow(vAlong, 2.0));
+        gl_FragColor = vec4(tint, strength * soft * pow(vAlong, 1.3));
+        #include <colorspace_fragment>
       }
     `,
   })
+}
+
+type BeamProps = {
+  /** Cône modélisé dans Blender, en coordonnées de la scène. */
+  cone: BufferGeometry
+  /** Point de départ de la lumière et direction dans laquelle elle part. */
+  origin: Vector3
+  direction: Vector3
+  color: string
+  strength: number
+  /** 1 = longueur du cône modélisé. */
+  length?: number
+}
+
+export function Beam({ cone, origin, direction, color, strength, length = 1 }: BeamProps) {
+  // Géométrie recentrée sur le feu, avec la distance de chaque sommet à celui-ci.
+  const geometry = useMemo(() => {
+    const copy = cone.clone().translate(-origin.x, -origin.y, -origin.z)
+    const position = copy.getAttribute('position')
+    const distances = Array.from({ length: position.count }, (_, i) =>
+      new Vector3().fromBufferAttribute(position, i).dot(direction),
+    )
+    const max = Math.max(...distances, 0.001)
+    const along = distances.map((d) => 1 - Math.min(Math.max(d / max, 0), 1))
+    copy.setAttribute('along', new Float32BufferAttribute(along, 1))
+    return copy
+  }, [cone, origin, direction])
+  const material = useMemo(() => beamMaterial(color), [color])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => material.dispose(), [material])
+  material.uniforms.strength.value = strength
+
+  return (
+    <group position={origin}>
+      {/* Le véhicule est orienté selon Z : on allonge le faisceau sur cet axe. */}
+      <mesh geometry={geometry} material={material} scale={[1, 1, length]} />
+    </group>
+  )
 }
 
 /** Halo lumineux autour d’un feu (couleur au format #rrggbb). */
@@ -71,39 +115,5 @@ export function Halo({ position, size, color }: { position: Vector3; size: numbe
     <sprite position={position} scale={size}>
       <spriteMaterial map={texture} transparent depthWrite={false} blending={AdditiveBlending} />
     </sprite>
-  )
-}
-
-export default function Headlight({
-  position,
-  direction,
-  radius,
-  length,
-  strength,
-  haloSize,
-}: HeadlightProps) {
-  const beam = useMemo(beamMaterial, [])
-  useEffect(() => () => beam.dispose(), [beam])
-  beam.uniforms.strength.value = strength
-
-  // Le cylindre de three.js est vertical : on l'oriente dans l'axe du faisceau.
-  const rotation = useMemo(
-    () => new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), direction),
-    [direction],
-  )
-
-  return (
-    <group position={position}>
-      <group quaternion={rotation}>
-        <mesh position={[0, -length / 2, 0]} material={beam}>
-          <cylinderGeometry args={[radius * 0.8, radius * 4, length, 48, 1, true]} />
-        </mesh>
-      </group>
-      <Halo
-        position={direction.clone().multiplyScalar(radius * 0.3)}
-        size={haloSize}
-        color="#ffffff"
-      />
-    </group>
   )
 }
