@@ -72,6 +72,59 @@ function beamMaterial(color: string) {
   })
 }
 
+/** Glow « lampe torche » : cœur incandescent au feu, estompe douce vers l'avant. */
+function torchGlowMaterial(color: string) {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+    uniforms: { strength: { value: 1 }, tint: { value: new Color(color) } },
+    vertexShader: /* glsl */ `
+      attribute float along;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      varying float vAlong;
+      void main() {
+        vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = -viewPosition.xyz;
+        vAlong = along;
+        gl_Position = projectionMatrix * viewPosition;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float strength;
+      uniform vec3 tint;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      varying float vAlong;
+      void main() {
+        // Les faces du cône sont vues de travers face au phare : on garde
+        // une luminosité minimale pour que le glow reste visible de face.
+        float soft = mix(0.45, 1.0, pow(abs(dot(normalize(vNormal), normalize(vView))), 1.2));
+        float core = pow(vAlong, 3.0);   // point chaud devant l'ampoule
+        float cone = pow(vAlong, 1.2);   // lueur qui s'éteint en avançant
+        gl_FragColor = vec4(tint, strength * soft * (cone * 0.55 + core * 1.1));
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+}
+
+/** Géométrie du cône recentrée sur le feu, avec la distance normalisée à chaque sommet. */
+function coneAlongGeometry(cone: BufferGeometry, origin: Vector3, direction: Vector3) {
+  const copy = cone.clone().translate(-origin.x, -origin.y, -origin.z)
+  const position = copy.getAttribute('position')
+  const distances = Array.from({ length: position.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(position, i).dot(direction),
+  )
+  const max = Math.max(...distances, 0.001)
+  const along = distances.map((d) => 1 - Math.min(Math.max(d / max, 0), 1))
+  copy.setAttribute('along', new Float32BufferAttribute(along, 1))
+  return copy
+}
+
 type BeamProps = {
   /** Cône modélisé dans Blender, en coordonnées de la scène. */
   cone: BufferGeometry
@@ -87,18 +140,10 @@ type BeamProps = {
 }
 
 export function Beam({ cone, origin, direction, color, strength, length = 1, level }: BeamProps) {
-  // Géométrie recentrée sur le feu, avec la distance de chaque sommet à celui-ci.
-  const geometry = useMemo(() => {
-    const copy = cone.clone().translate(-origin.x, -origin.y, -origin.z)
-    const position = copy.getAttribute('position')
-    const distances = Array.from({ length: position.count }, (_, i) =>
-      new Vector3().fromBufferAttribute(position, i).dot(direction),
-    )
-    const max = Math.max(...distances, 0.001)
-    const along = distances.map((d) => 1 - Math.min(Math.max(d / max, 0), 1))
-    copy.setAttribute('along', new Float32BufferAttribute(along, 1))
-    return copy
-  }, [cone, origin, direction])
+  const geometry = useMemo(
+    () => coneAlongGeometry(cone, origin, direction),
+    [cone, origin, direction],
+  )
   const material = useMemo(() => beamMaterial(color), [color])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material.dispose(), [material])
@@ -110,6 +155,31 @@ export function Beam({ cone, origin, direction, color, strength, length = 1, lev
   return (
     <group position={origin}>
       {/* Le véhicule est orienté selon Z : on allonge le faisceau sur cet axe. */}
+      <mesh geometry={geometry} material={material} scale={[1, 1, length]} />
+    </group>
+  )
+}
+
+/** Glow du phare avant, construit à partir du cône `*_light` du modèle. */
+export function TorchGlow({
+  cone,
+  origin,
+  direction,
+  color,
+  strength,
+  length = 1,
+}: Omit<BeamProps, 'level'>) {
+  const geometry = useMemo(
+    () => coneAlongGeometry(cone, origin, direction),
+    [cone, origin, direction],
+  )
+  const material = useMemo(() => torchGlowMaterial(color), [color])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => material.dispose(), [material])
+  material.uniforms.strength.value = strength
+
+  return (
+    <group position={origin}>
       <mesh geometry={geometry} material={material} scale={[1, 1, length]} />
     </group>
   )

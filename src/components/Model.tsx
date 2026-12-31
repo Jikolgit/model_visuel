@@ -22,7 +22,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Material, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { Beam, Halo } from './Headlight'
+import { Beam, Halo, TorchGlow } from './Headlight'
 
 export type ModelEntry = {
   id: string
@@ -279,13 +279,29 @@ export default function Model({ url }: { url: string }) {
   const taillight = entry?.taillight
   const signals = entry?.signals
 
-  const { lit, tailOn, signalsOn } = useControls(
+  const { lit, headGlow, headGlowLength, tailOn, signalsOn } = useControls(
     'Options',
     {
       lit: {
         value: true,
         label: 'Phare avant',
         render: (get) => selectedEntry(get)?.headlight !== undefined,
+      },
+      headGlow: {
+        value: 1,
+        min: 0,
+        max: 2,
+        step: 0.05,
+        label: 'Glow phare',
+        render: (get) => selectedEntry(get)?.headlight !== undefined && get('Options.lit'),
+      },
+      headGlowLength: {
+        value: 2,
+        min: 0.5,
+        max: 5,
+        step: 0.1,
+        label: 'Portée du glow',
+        render: (get) => selectedEntry(get)?.headlight !== undefined && get('Options.lit'),
       },
       tailOn: {
         value: true,
@@ -458,6 +474,7 @@ export default function Model({ url }: { url: string }) {
     [cones, scene, lamps],
   )
   const coneOf = (pattern?: RegExp) => beams.find((b) => pattern?.test(b.name))?.geometry
+  const headCone = coneOf(headlight)
   const tailCone = coneOf(taillight)
   const signalCone = coneOf(signals)
 
@@ -564,6 +581,16 @@ export default function Model({ url }: { url: string }) {
   return (
     <>
       <primitive object={scene} />
+      {lit && lamps.head && headCone && (
+        <TorchGlow
+          cone={headCone}
+          origin={lamps.head.position}
+          direction={lamps.head.direction}
+          color="#fff8e8"
+          strength={headGlow}
+          length={headGlowLength}
+        />
+      )}
       {tailOn && lamps.tailSource && tailCone && (
         <Beam
           cone={tailCone}
