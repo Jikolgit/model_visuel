@@ -10,15 +10,21 @@ export type HeadlightPlacement = {
   radius: number
 }
 
+type HeadlightProps = HeadlightPlacement & {
+  length: number
+  strength: number
+  haloSize: number
+}
+
 /** Halo rond qui fait toujours face à la caméra. */
-function haloTexture() {
+function haloTexture(color: string) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
   const context = canvas.getContext('2d')!
   const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64)
-  gradient.addColorStop(0, 'rgba(255,255,255,1)')
-  gradient.addColorStop(0.25, 'rgba(255,255,255,0.55)')
-  gradient.addColorStop(1, 'rgba(255,255,255,0)')
+  gradient.addColorStop(0, `${color}ff`)
+  gradient.addColorStop(0.25, `${color}8c`)
+  gradient.addColorStop(1, `${color}00`)
   context.fillStyle = gradient
   context.fillRect(0, 0, 128, 128)
   return new CanvasTexture(canvas)
@@ -57,20 +63,34 @@ function beamMaterial() {
   })
 }
 
-export default function Headlight({ position, direction, radius }: HeadlightPlacement) {
-  const halo = useMemo(haloTexture, [])
+/** Halo lumineux autour d’un feu (couleur au format #rrggbb). */
+export function Halo({ position, size, color }: { position: Vector3; size: number; color: string }) {
+  const texture = useMemo(() => haloTexture(color), [color])
+  useEffect(() => () => texture.dispose(), [texture])
+  return (
+    <sprite position={position} scale={size}>
+      <spriteMaterial map={texture} transparent depthWrite={false} blending={AdditiveBlending} />
+    </sprite>
+  )
+}
+
+export default function Headlight({
+  position,
+  direction,
+  radius,
+  length,
+  strength,
+  haloSize,
+}: HeadlightProps) {
   const beam = useMemo(beamMaterial, [])
-  useEffect(() => () => {
-    halo.dispose()
-    beam.dispose()
-  }, [halo, beam])
+  useEffect(() => () => beam.dispose(), [beam])
+  beam.uniforms.strength.value = strength
 
   // Le cylindre de three.js est vertical : on l'oriente dans l'axe du faisceau.
   const rotation = useMemo(
     () => new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), direction),
     [direction],
   )
-  const length = radius * 12
 
   return (
     <group position={position}>
@@ -79,9 +99,11 @@ export default function Headlight({ position, direction, radius }: HeadlightPlac
           <cylinderGeometry args={[radius * 0.8, radius * 4, length, 48, 1, true]} />
         </mesh>
       </group>
-      <sprite position={direction.clone().multiplyScalar(radius * 0.3)} scale={radius * 5}>
-        <spriteMaterial map={halo} transparent depthWrite={false} blending={AdditiveBlending} />
-      </sprite>
+      <Halo
+        position={direction.clone().multiplyScalar(radius * 0.3)}
+        size={haloSize}
+        color="#ffffff"
+      />
     </group>
   )
 }

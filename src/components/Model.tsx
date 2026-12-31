@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useControls } from 'leva'
@@ -19,7 +19,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Material, Mesh, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import Headlight, { type HeadlightPlacement } from './Headlight'
+import Headlight, { Halo, type HeadlightPlacement } from './Headlight'
 
 export type ModelEntry = {
   id: string
@@ -29,6 +29,10 @@ export type ModelEntry = {
   materialColors?: Record<string, string>
   /** Nom du nœud du phare avant, qui peut s'allumer. */
   headlight?: RegExp
+  /** Nœud du feu arrière (rouge). */
+  taillight?: RegExp
+  /** Nœud des clignotants arrière (orange, clignotants). */
+  signals?: RegExp
 }
 
 export const MODELS: ModelEntry[] = [
@@ -37,6 +41,8 @@ export const MODELS: ModelEntry[] = [
     label: 'Moto 1',
     url: '/models/moto_1/moto_1.glb',
     headlight: /lumi.re_avant/i, // nœud moto_1_lumière_avant
+    taillight: /lumi.re_arri.re/i, // nœud moto_1_lumière_arrière
+    signals: /clignon?tant/i, // nœud moto_1_clignontant
     // moto_1_5 est absent : il garde toujours sa texture.
     materialColors: {
       moto_1_1: '#B33A3D',
@@ -64,6 +70,15 @@ export const MODELS: ModelEntry[] = [
     url: '/models/tricycle_vtc/tricycle_vtc.glb',
   },
 ]
+
+const TAIL_COLOR = '#ff1f1f'
+const SIGNAL_COLOR = '#ffa31a'
+/** Durée de chaque état des clignotants (allumé puis éteint), en millisecondes. */
+const BLINK_INTERVAL = 1000
+
+/** Entrée du modèle choisi dans le panneau « Modèles » (pour les conditions Leva). */
+const selectedEntry = (get: (path: string) => unknown) =>
+  MODELS.find((m) => m.label === get('Modèle.modelId'))
 
 export const DEFAULT_MODEL = MODELS.find((m) => m.id === 'moto_3')!
 
@@ -240,14 +255,64 @@ export default function Model({ url }: { url: string }) {
   const materialColors = entry?.materialColors
   const headlight = entry?.headlight
 
-  const { lit } = useControls('Affichage', {
-    lit: {
-      value: true,
-      label: 'Phare allumé',
-      render: (get) =>
-        MODELS.find((m) => m.label === get('Modèle.modelId'))?.headlight !== undefined,
+  const taillight = entry?.taillight
+  const signals = entry?.signals
+
+  const { lit, beamLength, beamStrength, haloSize, tailOn, signalsOn } = useControls(
+    'Options',
+    {
+      lit: {
+        value: true,
+        label: 'Phare avant',
+        render: (get) => selectedEntry(get)?.headlight !== undefined,
+      },
+      beamLength: {
+        value: 1.4,
+        min: 0.3,
+        max: 4,
+        step: 0.1,
+        label: 'Longueur du faisceau',
+        render: (get) => selectedEntry(get)?.headlight !== undefined && get('Options.lit'),
+      },
+      beamStrength: {
+        value: 0.55,
+        min: 0,
+        max: 1,
+        step: 0.05,
+        label: 'Intensité du faisceau',
+        render: (get) => selectedEntry(get)?.headlight !== undefined && get('Options.lit'),
+      },
+      haloSize: {
+        value: 0.6,
+        min: 0,
+        max: 2,
+        step: 0.05,
+        label: 'Taille du halo',
+        render: (get) => selectedEntry(get)?.headlight !== undefined && get('Options.lit'),
+      },
+      tailOn: {
+        value: true,
+        label: 'Feu arrière',
+        render: (get) => selectedEntry(get)?.taillight !== undefined,
+      },
+      signalsOn: {
+        value: true,
+        label: 'Clignotants',
+        render: (get) => selectedEntry(get)?.signals !== undefined,
+      },
     },
-  }, { collapsed: true })
+    { collapsed: true },
+  )
+
+  // Alterne l'état des clignotants tant qu'ils sont activés.
+  const [blink, setBlink] = useState(true)
+  const signalMeshes = useRef<{ mesh: Mesh; off: Mesh['material']; on: Material }[]>([])
+  useEffect(() => {
+    setBlink(true)
+    if (!signals || !signalsOn) return
+    const timer = window.setInterval(() => setBlink((value) => !value), BLINK_INTERVAL)
+    return () => window.clearInterval(timer)
+  }, [signals, signalsOn])
   const { scene } = useGLTF(url)
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera as PerspectiveCamera)
@@ -361,35 +426,26 @@ export default function Model({ url }: { url: string }) {
     invalidate()
   }, [scene, camera, controls, rootScene, invalidate])
 
-  // Position du faisceau, calculée une fois le modèle placé au sol.
-  const placement = useMemo<HeadlightPlacement | null>(() => {
-    if (!headlight) return null
-    scene.updateMatrixWorld(true)
-    let lamp: Object3D | undefined
-    scene.traverse((object) => {
-      if (!lamp && headlight.test(object.name)) lamp = object
-    })
-    if (!lamp) return null
-
-    const box = new Box3().setFromObject(lamp)
-    const center = box.getCenter(new Vector3())
-    const size = box.getSize(new Vector3())
-    // Le phare pointe du centre du véhicule vers lui, à l'horizontale.
-    const direction = center
-      .clone()
-      .sub(new Box3().setFromObject(scene).getCenter(new Vector3()))
-    direction.x = 0
-    direction.y = 0
-    direction.normalize()
-    const position = center.clone().addScaledVector(direction, size.z / 2)
-    return { position, direction, radius: size.x / 2 }
-  }, [scene, headlight])
+  // Position des feux, calculée une fois le modèle placé au sol.
+  const lamps = useMemo(() => locateLamps(scene, headlight, taillight, signals), [
+    scene,
+    headlight,
+    taillight,
+    signals,
+  ])
 
   // Reconstruit les matériaux quand le type change.
   useEffect(() => {
     for (const material of builtMaterials.current) material.dispose()
     builtMaterials.current = []
     pbrMaterials.current = []
+    signalMeshes.current = []
+
+    const glow = (color: string) => {
+      const material = new MeshBasicMaterial({ color, toneMapped: false })
+      builtMaterials.current.push(material)
+      return material
+    }
 
     scene.traverse((object) => {
       const mesh = object as Mesh
@@ -408,12 +464,9 @@ export default function Model({ url }: { url: string }) {
       if (!source) return
 
       const convert = (material: Material) => {
-        // Phare allumé : blanc pur, insensible à l'éclairage de la scène.
-        if (lit && headlight?.test(chain)) {
-          const glow = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
-          builtMaterials.current.push(glow)
-          return glow
-        }
+        // Feu allumé : couleur pure, insensible à l'éclairage de la scène.
+        if (lit && headlight?.test(chain)) return glow('#ffffff')
+        if (tailOn && taillight?.test(chain)) return glow(TAIL_COLOR)
         const flatColor = textured ? undefined : materialColors?.[material.name]
         const built = buildMaterial(material, finish, materialType, isGlass, glassEnv, flatColor)
         builtMaterials.current.push(built)
@@ -424,9 +477,12 @@ export default function Model({ url }: { url: string }) {
       }
 
       mesh.material = Array.isArray(source) ? source.map(convert) : convert(source)
+      if (signalsOn && signals?.test(chain)) {
+        signalMeshes.current.push({ mesh, off: mesh.material, on: glow(SIGNAL_COLOR) })
+      }
     })
     invalidate()
-  }, [scene, materialType, textured, materialColors, lit, headlight, glassEnv, invalidate])
+  }, [scene, materialType, textured, materialColors, lit, headlight, tailOn, taillight, signalsOn, signals, glassEnv, invalidate])
 
   // Affichage fil de fer, appliqué à tous les types de matériaux.
   useEffect(() => {
@@ -434,7 +490,15 @@ export default function Model({ url }: { url: string }) {
       ;(material as Material & { wireframe?: boolean }).wireframe = wireframe
     }
     invalidate()
-  }, [wireframe, materialType, textured, lit, invalidate])
+  }, [wireframe, materialType, textured, lit, tailOn, signalsOn, invalidate])
+
+  // Allume / éteint les clignotants (après la reconstruction des matériaux).
+  useEffect(() => {
+    for (const { mesh, off, on } of signalMeshes.current) {
+      mesh.material = blink ? on : off
+    }
+    invalidate()
+  }, [blink, signals, signalsOn, materialType, textured, wireframe, lit, tailOn, invalidate])
 
   // Mise à jour en direct des matériaux PBR quand on bouge les curseurs.
   // Chrome désactivé = on retombe sur la peinture satinée (t = 0).
@@ -454,14 +518,99 @@ export default function Model({ url }: { url: string }) {
       }
     }
     invalidate()
-  }, [enabled, intensity, roughness, envMapIntensity, materialType, textured, lit, invalidate])
+  }, [enabled, intensity, roughness, envMapIntensity, materialType, textured, lit, tailOn, signalsOn, invalidate])
 
   return (
     <>
       <primitive object={scene} />
-      {lit && placement && <Headlight {...placement} />}
+      {lit && lamps.head && (
+        <Headlight
+          {...lamps.head}
+          length={beamLength}
+          strength={beamStrength}
+          haloSize={haloSize}
+        />
+      )}
+      {tailOn && lamps.tail.map((halo, i) => <Halo key={i} {...halo} color={TAIL_COLOR} />)}
+      {signalsOn &&
+        blink &&
+        lamps.signals.map((halo, i) => <Halo key={i} {...halo} color={SIGNAL_COLOR} />)}
     </>
   )
+}
+
+/**
+ * Repère les feux du véhicule pour y placer faisceau et halos.
+ * L'avant est la direction qui va du centre du véhicule vers le phare.
+ */
+function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, signals?: RegExp) {
+  scene.updateMatrixWorld(true)
+  const center = new Box3().setFromObject(scene).getCenter(new Vector3())
+
+  const find = (pattern?: RegExp) => {
+    let found: Object3D | undefined
+    if (pattern) {
+      scene.traverse((object) => {
+        if (!found && pattern.test(object.name)) found = object
+      })
+    }
+    return found
+  }
+
+  // Sommets d'un feu, en coordonnées de la scène.
+  const points = (lamp: Object3D) => {
+    const list: Vector3[] = []
+    lamp.traverse((object) => {
+      const mesh = object as Mesh
+      if (!mesh.isMesh) return
+      const position = mesh.geometry.getAttribute('position')
+      for (let i = 0; i < position.count; i++) {
+        list.push(new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld))
+      }
+    })
+    return list
+  }
+
+  const measure = (list: Vector3[]) => {
+    const box = new Box3().setFromPoints(list)
+    return { center: box.getCenter(new Vector3()), size: box.getSize(new Vector3()) }
+  }
+
+  const front = find(headlight)
+  const rear = find(taillight)
+  const blinkers = find(signals)
+
+  let head: HeadlightPlacement | null = null
+  if (front) {
+    const { center: middle, size } = measure(points(front))
+    const direction = new Vector3(0, 0, Math.sign(middle.z - center.z) || -1)
+    head = {
+      position: middle.addScaledVector(direction, size.z / 2),
+      direction,
+      radius: size.x / 2,
+    }
+  }
+
+  // Halo posé sur la face arrière d'un feu.
+  const rearHalo = (list: Vector3[], scale: number) => {
+    const { center: middle, size } = measure(list)
+    middle.z += (Math.sign(middle.z - center.z) || 1) * (size.z / 2 + 0.01)
+    return { position: middle, size: Math.max(size.x, size.y) * scale }
+  }
+
+  const tail = rear ? [rearHalo(points(rear), 1.8)] : []
+
+  // Les deux clignotants forment un seul objet : on sépare gauche et droite.
+  let blinkerHalos: ReturnType<typeof rearHalo>[] = []
+  if (blinkers) {
+    const all = points(blinkers)
+    const middle = measure(all).center.x
+    blinkerHalos = [all.filter((p) => p.x < middle), all.filter((p) => p.x >= middle)]
+      .filter((side) => side.length > 0)
+      .map((side) => rearHalo(side, 3.5))
+  }
+
+  return { head, tail, signals: blinkerHalos }
 }
 
 MODELS.forEach((m) => useGLTF.preload(m.url))
