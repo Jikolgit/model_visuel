@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -7,8 +8,10 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   ShaderMaterial,
+  SpriteMaterial,
   Vector3,
 } from 'three'
+import type { MutableRefObject } from 'react'
 
 export type HeadlightPlacement = {
   /** Centre de la face avant du phare. */
@@ -79,9 +82,11 @@ type BeamProps = {
   strength: number
   /** 1 = longueur du cône modélisé. */
   length?: number
+  /** Niveau d'intensité animé (0 → 1), pour un allumage/extinction progressif. */
+  level?: MutableRefObject<number>
 }
 
-export function Beam({ cone, origin, direction, color, strength, length = 1 }: BeamProps) {
+export function Beam({ cone, origin, direction, color, strength, length = 1, level }: BeamProps) {
   // Géométrie recentrée sur le feu, avec la distance de chaque sommet à celui-ci.
   const geometry = useMemo(() => {
     const copy = cone.clone().translate(-origin.x, -origin.y, -origin.z)
@@ -97,7 +102,10 @@ export function Beam({ cone, origin, direction, color, strength, length = 1 }: B
   const material = useMemo(() => beamMaterial(color), [color])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material.dispose(), [material])
-  material.uniforms.strength.value = strength
+  material.uniforms.strength.value = level ? strength * level.current : strength
+  useFrame(() => {
+    if (level) material.uniforms.strength.value = strength * level.current
+  })
 
   return (
     <group position={origin}>
@@ -108,12 +116,33 @@ export function Beam({ cone, origin, direction, color, strength, length = 1 }: B
 }
 
 /** Halo lumineux autour d’un feu (couleur au format #rrggbb). */
-export function Halo({ position, size, color }: { position: Vector3; size: number; color: string }) {
+export function Halo({
+  position,
+  size,
+  color,
+  level,
+}: {
+  position: Vector3
+  size: number
+  color: string
+  level?: MutableRefObject<number>
+}) {
   const texture = useMemo(() => haloTexture(color), [color])
+  const material = useRef<SpriteMaterial>(null!)
   useEffect(() => () => texture.dispose(), [texture])
+  useFrame(() => {
+    if (level) material.current.opacity = level.current
+  })
   return (
     <sprite position={position} scale={size}>
-      <spriteMaterial map={texture} transparent depthWrite={false} blending={AdditiveBlending} />
+      <spriteMaterial
+        ref={material}
+        map={texture}
+        transparent
+        depthWrite={false}
+        blending={AdditiveBlending}
+        opacity={level ? 0 : 1}
+      />
     </sprite>
   )
 }

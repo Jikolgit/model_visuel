@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useControls } from 'leva'
 import {
   AddOperation,
+  AdditiveBlending,
   Box3,
   BufferGeometry,
   Color,
   MathUtils,
+  Mesh,
   MeshBasicMaterial,
   MeshPhongMaterial,
   MeshPhysicalMaterial,
@@ -18,7 +20,7 @@ import {
   Vector3,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import type { Material, Mesh, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
+import type { Material, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { Beam, Halo } from './Headlight'
 
@@ -74,8 +76,26 @@ export const MODELS: ModelEntry[] = [
 
 const TAIL_COLOR = '#ff1f1f'
 const SIGNAL_COLOR = '#ffa31a'
-/** Durée de chaque état des clignotants (allumé puis éteint), en millisecondes. */
-const BLINK_INTERVAL = 1000
+
+/** Cycle des clignotants (en secondes) : montée douce, plateau allumé, extinction douce, pause. */
+const BLINK_RISE = 0.18
+const BLINK_ON = 0.42
+const BLINK_FALL = 0.28
+const BLINK_OFF = 0.42
+const BLINK_PERIOD = BLINK_RISE + BLINK_ON + BLINK_FALL + BLINK_OFF
+
+const smoothstep = (t: number) => t * t * (3 - 2 * t)
+
+/** Intensité continue des clignotants entre 0 (éteint) et 1 (allumé). */
+function blinkLevel(elapsed: number) {
+  const t = elapsed % BLINK_PERIOD
+  if (t < BLINK_RISE) return smoothstep(t / BLINK_RISE)
+  if (t < BLINK_RISE + BLINK_ON) return 1
+  if (t < BLINK_RISE + BLINK_ON + BLINK_FALL) {
+    return 1 - smoothstep((t - BLINK_RISE - BLINK_ON) / BLINK_FALL)
+  }
+  return 0
+}
 
 /** Entrée du modèle choisi dans le panneau « Modèles » (pour les conditions Leva). */
 const selectedEntry = (get: (path: string) => unknown) =>
@@ -305,15 +325,28 @@ export default function Model({ url }: { url: string }) {
     { collapsed: true },
   )
 
-  // Alterne l'état des clignotants tant qu'ils sont activés.
-  const [blink, setBlink] = useState(true)
-  const signalMeshes = useRef<{ mesh: Mesh; off: Mesh['material']; on: Material }[]>([])
+  // Intensité continue des clignotants, animée à chaque image (0 → 1 → 0).
+  const signalLevel = useRef(0)
+  const blinkStart = useRef<number | null>(null)
+  const signalGlows = useRef<MeshBasicMaterial[]>([])
+  const signalOverlays = useRef<Mesh[]>([])
   useEffect(() => {
-    setBlink(true)
-    if (!signals || !signalsOn) return
-    const timer = window.setInterval(() => setBlink((value) => !value), BLINK_INTERVAL)
-    return () => window.clearInterval(timer)
+    signalLevel.current = 0
+    blinkStart.current = null
   }, [signals, signalsOn])
+
+  useFrame((state) => {
+    const now = state.clock.elapsedTime
+    if (signalsOn && signals) {
+      if (blinkStart.current === null) blinkStart.current = now
+      signalLevel.current = blinkLevel(now - blinkStart.current)
+    } else {
+      signalLevel.current = 0
+    }
+    for (const material of signalGlows.current) {
+      material.opacity = signalLevel.current
+    }
+  })
   const { scene } = useGLTF(url)
   // Retirés avant le cadrage, pour que les faisceaux ne changent pas la taille du véhicule.
   const cones = useMemo(() => detachCones(scene), [scene])
@@ -458,7 +491,10 @@ export default function Model({ url }: { url: string }) {
     for (const material of builtMaterials.current) material.dispose()
     builtMaterials.current = []
     pbrMaterials.current = []
-    signalMeshes.current = []
+    for (const overlay of signalOverlays.current) overlay.removeFromParent()
+    signalOverlays.current = []
+    for (const material of signalGlows.current) material.dispose()
+    signalGlows.current = []
 
     const glow = (color: string) => {
       const material = new MeshBasicMaterial({ color, toneMapped: false })
@@ -468,7 +504,7 @@ export default function Model({ url }: { url: string }) {
 
     scene.traverse((object) => {
       const mesh = object as Mesh
-      if (!mesh.isMesh) return
+      if (!mesh.isMesh || mesh.userData.isSignalGlow) return
 
       const chain = nameChain(mesh)
       const isGlass = GLASS_PATTERN.test(chain)
@@ -497,7 +533,26 @@ export default function Model({ url }: { url: string }) {
 
       mesh.material = Array.isArray(source) ? source.map(convert) : convert(source)
       if (signalsOn && signals?.test(chain)) {
-        signalMeshes.current.push({ mesh, off: mesh.material, on: glow(SIGNAL_COLOR) })
+        // Voile lumineux additive sur le feu : son opacité suit l'intensité
+        // continue, sans jamais remplacer le matériau d'origine du clignotant.
+        const material = new MeshBasicMaterial({
+          color: SIGNAL_COLOR,
+          transparent: true,
+          opacity: signalLevel.current,
+          blending: AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+        })
+        const overlay = new Mesh(mesh.geometry, material)
+        overlay.name = `${mesh.name}_glow`
+        overlay.userData.isSignalGlow = true
+        overlay.renderOrder = 1
+        overlay.raycast = () => {}
+        overlay.castShadow = false
+        overlay.receiveShadow = false
+        mesh.add(overlay)
+        signalGlows.current.push(material)
+        signalOverlays.current.push(overlay)
       }
     })
     invalidate()
@@ -505,19 +560,11 @@ export default function Model({ url }: { url: string }) {
 
   // Affichage fil de fer, appliqué à tous les types de matériaux.
   useEffect(() => {
-    for (const material of builtMaterials.current) {
+    for (const material of [...builtMaterials.current, ...signalGlows.current]) {
       ;(material as Material & { wireframe?: boolean }).wireframe = wireframe
     }
     invalidate()
   }, [wireframe, materialType, textured, lit, tailOn, signalsOn, invalidate])
-
-  // Allume / éteint les clignotants (après la reconstruction des matériaux).
-  useEffect(() => {
-    for (const { mesh, off, on } of signalMeshes.current) {
-      mesh.material = blink ? on : off
-    }
-    invalidate()
-  }, [blink, signals, signalsOn, materialType, textured, wireframe, lit, tailOn, invalidate])
 
   // Mise à jour en direct des matériaux PBR quand on bouge les curseurs.
   // Chrome désactivé = on retombe sur la peinture satinée (t = 0).
@@ -562,19 +609,21 @@ export default function Model({ url }: { url: string }) {
           strength={0.7}
         />
       )}
-      {signalsOn && blink && lamps.signalSource && signalCone && (
+      {signalsOn && lamps.signalSource && signalCone && (
         <Beam
           cone={signalCone}
           origin={lamps.signalSource.position}
           direction={lamps.signalSource.direction}
           color={SIGNAL_COLOR}
           strength={0.7}
+          level={signalLevel}
         />
       )}
       {tailOn && lamps.tail.map((halo, i) => <Halo key={i} {...halo} color={TAIL_COLOR} />)}
       {signalsOn &&
-        blink &&
-        lamps.signals.map((halo, i) => <Halo key={i} {...halo} color={SIGNAL_COLOR} />)}
+        lamps.signals.map((halo, i) => (
+          <Halo key={i} {...halo} color={SIGNAL_COLOR} level={signalLevel} />
+        ))}
     </>
   )
 }
@@ -614,7 +663,7 @@ function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, si
     let found: Object3D | undefined
     if (pattern) {
       scene.traverse((object) => {
-        if (!found && pattern.test(object.name)) found = object
+        if (!found && !object.userData.isSignalGlow && pattern.test(object.name)) found = object
       })
     }
     return found
@@ -625,7 +674,7 @@ function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, si
     const list: Vector3[] = []
     lamp.traverse((object) => {
       const mesh = object as Mesh
-      if (!mesh.isMesh) return
+      if (!mesh.isMesh || mesh.userData.isSignalGlow) return
       const position = mesh.geometry.getAttribute('position')
       for (let i = 0; i < position.count; i++) {
         list.push(new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld))
