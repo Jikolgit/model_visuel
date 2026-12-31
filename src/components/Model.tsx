@@ -22,7 +22,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Material, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { Beam, Halo, TorchGlow } from './Headlight'
+import { TorchGlow } from './Headlight'
 
 export type ModelEntry = {
   id: string
@@ -279,7 +279,17 @@ export default function Model({ url }: { url: string }) {
   const taillight = entry?.taillight
   const signals = entry?.signals
 
-  const { lit, headGlow, headGlowLength, tailOn, signalsOn } = useControls(
+  const {
+    lit,
+    headGlow,
+    headGlowLength,
+    tailOn,
+    tailGlow,
+    tailGlowLength,
+    signalsOn,
+    signalGlow,
+    signalGlowLength,
+  } = useControls(
     'Options',
     {
       lit: {
@@ -308,10 +318,42 @@ export default function Model({ url }: { url: string }) {
         label: 'Feu arrière',
         render: (get) => selectedEntry(get)?.taillight !== undefined,
       },
+      tailGlow: {
+        value: 1,
+        min: 0,
+        max: 2,
+        step: 0.05,
+        label: 'Glow feu arrière',
+        render: (get) => selectedEntry(get)?.taillight !== undefined && get('Options.tailOn'),
+      },
+      tailGlowLength: {
+        value: 2,
+        min: 0.5,
+        max: 5,
+        step: 0.1,
+        label: 'Portée glow arrière',
+        render: (get) => selectedEntry(get)?.taillight !== undefined && get('Options.tailOn'),
+      },
       signalsOn: {
         value: true,
         label: 'Clignotants',
         render: (get) => selectedEntry(get)?.signals !== undefined,
+      },
+      signalGlow: {
+        value: 1,
+        min: 0,
+        max: 2,
+        step: 0.05,
+        label: 'Glow clignotants',
+        render: (get) => selectedEntry(get)?.signals !== undefined && get('Options.signalsOn'),
+      },
+      signalGlowLength: {
+        value: 2,
+        min: 0.5,
+        max: 5,
+        step: 0.1,
+        label: 'Portée glow clignotants',
+        render: (get) => selectedEntry(get)?.signals !== undefined && get('Options.signalsOn'),
       },
     },
     { collapsed: true },
@@ -592,29 +634,26 @@ export default function Model({ url }: { url: string }) {
         />
       )}
       {tailOn && lamps.tailSource && tailCone && (
-        <Beam
+        <TorchGlow
           cone={tailCone}
           origin={lamps.tailSource.position}
           direction={lamps.tailSource.direction}
           color={TAIL_COLOR}
-          strength={0.7}
+          strength={tailGlow}
+          length={tailGlowLength}
         />
       )}
       {signalsOn && lamps.signalSource && signalCone && (
-        <Beam
+        <TorchGlow
           cone={signalCone}
           origin={lamps.signalSource.position}
           direction={lamps.signalSource.direction}
           color={SIGNAL_COLOR}
-          strength={0.7}
+          strength={signalGlow}
+          length={signalGlowLength}
           level={signalLevel}
         />
       )}
-      {tailOn && lamps.tail.map((halo, i) => <Halo key={i} {...halo} color={TAIL_COLOR} />)}
-      {signalsOn &&
-        lamps.signals.map((halo, i) => (
-          <Halo key={i} {...halo} color={SIGNAL_COLOR} level={signalLevel} />
-        ))}
     </>
   )
 }
@@ -643,7 +682,7 @@ function detachCones(scene: Object3D): { name: string; geometry: BufferGeometry 
 }
 
 /**
- * Repère les feux du véhicule pour y placer faisceau et halos.
+ * Repère l'origine et la direction des feux du véhicule pour y placer les glows.
  * L'avant est la direction qui va du centre du véhicule vers le phare.
  */
 function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, signals?: RegExp) {
@@ -693,26 +732,7 @@ function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, si
     }
   }
 
-  // Halo posé sur la face arrière d'un feu.
-  const rearHalo = (list: Vector3[], scale: number) => {
-    const { center: middle, size } = measure(list)
-    middle.z += (Math.sign(middle.z - center.z) || 1) * (size.z / 2 + 0.01)
-    return { position: middle, size: Math.max(size.x, size.y) * scale }
-  }
-
-  const tail = rear ? [rearHalo(points(rear), 1.8)] : []
-
-  // Les deux clignotants forment un seul objet : on sépare gauche et droite.
-  let blinkerHalos: ReturnType<typeof rearHalo>[] = []
-  if (blinkers) {
-    const all = points(blinkers)
-    const middle = measure(all).center.x
-    blinkerHalos = [all.filter((p) => p.x < middle), all.filter((p) => p.x >= middle)]
-      .filter((side) => side.length > 0)
-      .map((side) => rearHalo(side, 3.5))
-  }
-
-  // Point de départ des faisceaux arrière.
+  // Point de départ des glows arrière.
   const backward = new Vector3(0, 0, -(head?.direction.z ?? -1))
   const rearFace = (lamp?: Object3D) => {
     if (!lamp) return null
@@ -722,8 +742,6 @@ function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, si
 
   return {
     head,
-    tail,
-    signals: blinkerHalos,
     tailSource: rearFace(rear),
     signalSource: rearFace(blinkers),
   }
