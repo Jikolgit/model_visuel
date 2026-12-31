@@ -279,37 +279,13 @@ export default function Model({ url }: { url: string }) {
   const taillight = entry?.taillight
   const signals = entry?.signals
 
-  const { lit, beamLength, beamStrength, haloSize, tailOn, signalsOn } = useControls(
+  const { lit, tailOn, signalsOn } = useControls(
     'Options',
     {
       lit: {
         value: true,
         label: 'Phare avant',
         render: (get) => selectedEntry(get)?.headlight !== undefined,
-      },
-      beamLength: {
-        value: 1,
-        min: 0.5,
-        max: 4,
-        step: 0.1,
-        label: 'Longueur du faisceau',
-        render: (get) => selectedEntry(get)?.headlight !== undefined && get('Options.lit'),
-      },
-      beamStrength: {
-        value: 0.55,
-        min: 0,
-        max: 1,
-        step: 0.05,
-        label: 'Intensité du faisceau',
-        render: (get) => selectedEntry(get)?.headlight !== undefined && get('Options.lit'),
-      },
-      haloSize: {
-        value: 0.6,
-        min: 0,
-        max: 2,
-        step: 0.05,
-        label: 'Taille du halo',
-        render: (get) => selectedEntry(get)?.headlight !== undefined && get('Options.lit'),
       },
       tailOn: {
         value: true,
@@ -482,7 +458,6 @@ export default function Model({ url }: { url: string }) {
     [cones, scene, lamps],
   )
   const coneOf = (pattern?: RegExp) => beams.find((b) => pattern?.test(b.name))?.geometry
-  const headCone = coneOf(headlight)
   const tailCone = coneOf(taillight)
   const signalCone = coneOf(signals)
 
@@ -589,17 +564,6 @@ export default function Model({ url }: { url: string }) {
   return (
     <>
       <primitive object={scene} />
-      {lit && lamps.head && headCone && (
-        <Beam
-          cone={headCone}
-          origin={lamps.head.position}
-          direction={lamps.head.direction}
-          color="#ffffff"
-          strength={beamStrength}
-          length={beamLength}
-        />
-      )}
-      {lit && lamps.head && <Halo position={lamps.head.position} size={haloSize} color="#ffffff" />}
       {tailOn && lamps.tailSource && tailCone && (
         <Beam
           cone={tailCone}
