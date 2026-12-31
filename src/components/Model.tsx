@@ -19,6 +19,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Material, Mesh, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import Headlight, { type HeadlightPlacement } from './Headlight'
 
 export type ModelEntry = {
   id: string
@@ -26,6 +27,8 @@ export type ModelEntry = {
   url: string
   /** Couleurs unies (nom du matériau → couleur) affichées quand la texture est désactivée. */
   materialColors?: Record<string, string>
+  /** Nom du nœud du phare avant, qui peut s'allumer. */
+  headlight?: RegExp
 }
 
 export const MODELS: ModelEntry[] = [
@@ -33,6 +36,7 @@ export const MODELS: ModelEntry[] = [
     id: 'moto_1',
     label: 'Moto 1',
     url: '/models/moto_1/moto_1.glb',
+    headlight: /lumi.re_avant/i, // nœud moto_1_lumière_avant
     // moto_1_5 est absent : il garde toujours sa texture.
     materialColors: {
       moto_1_1: '#B33A3D',
@@ -232,7 +236,18 @@ function buildMaterial(
  * - l'intensité du chrome est réglable dans le panneau « Chrome »
  */
 export default function Model({ url }: { url: string }) {
-  const materialColors = MODELS.find((m) => m.url === url)?.materialColors
+  const entry = MODELS.find((m) => m.url === url)
+  const materialColors = entry?.materialColors
+  const headlight = entry?.headlight
+
+  const { lit } = useControls('Affichage', {
+    lit: {
+      value: true,
+      label: 'Phare allumé',
+      render: (get) =>
+        MODELS.find((m) => m.label === get('Modèle.modelId'))?.headlight !== undefined,
+    },
+  }, { collapsed: true })
   const { scene } = useGLTF(url)
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera as PerspectiveCamera)
@@ -346,6 +361,30 @@ export default function Model({ url }: { url: string }) {
     invalidate()
   }, [scene, camera, controls, rootScene, invalidate])
 
+  // Position du faisceau, calculée une fois le modèle placé au sol.
+  const placement = useMemo<HeadlightPlacement | null>(() => {
+    if (!headlight) return null
+    scene.updateMatrixWorld(true)
+    let lamp: Object3D | undefined
+    scene.traverse((object) => {
+      if (!lamp && headlight.test(object.name)) lamp = object
+    })
+    if (!lamp) return null
+
+    const box = new Box3().setFromObject(lamp)
+    const center = box.getCenter(new Vector3())
+    const size = box.getSize(new Vector3())
+    // Le phare pointe du centre du véhicule vers lui, à l'horizontale.
+    const direction = center
+      .clone()
+      .sub(new Box3().setFromObject(scene).getCenter(new Vector3()))
+    direction.x = 0
+    direction.y = 0
+    direction.normalize()
+    const position = center.clone().addScaledVector(direction, size.z / 2)
+    return { position, direction, radius: size.x / 2 }
+  }, [scene, headlight])
+
   // Reconstruit les matériaux quand le type change.
   useEffect(() => {
     for (const material of builtMaterials.current) material.dispose()
@@ -369,6 +408,12 @@ export default function Model({ url }: { url: string }) {
       if (!source) return
 
       const convert = (material: Material) => {
+        // Phare allumé : blanc pur, insensible à l'éclairage de la scène.
+        if (lit && headlight?.test(chain)) {
+          const glow = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
+          builtMaterials.current.push(glow)
+          return glow
+        }
         const flatColor = textured ? undefined : materialColors?.[material.name]
         const built = buildMaterial(material, finish, materialType, isGlass, glassEnv, flatColor)
         builtMaterials.current.push(built)
@@ -381,7 +426,7 @@ export default function Model({ url }: { url: string }) {
       mesh.material = Array.isArray(source) ? source.map(convert) : convert(source)
     })
     invalidate()
-  }, [scene, materialType, textured, materialColors, glassEnv, invalidate])
+  }, [scene, materialType, textured, materialColors, lit, headlight, glassEnv, invalidate])
 
   // Affichage fil de fer, appliqué à tous les types de matériaux.
   useEffect(() => {
@@ -389,7 +434,7 @@ export default function Model({ url }: { url: string }) {
       ;(material as Material & { wireframe?: boolean }).wireframe = wireframe
     }
     invalidate()
-  }, [wireframe, materialType, textured, invalidate])
+  }, [wireframe, materialType, textured, lit, invalidate])
 
   // Mise à jour en direct des matériaux PBR quand on bouge les curseurs.
   // Chrome désactivé = on retombe sur la peinture satinée (t = 0).
@@ -409,9 +454,14 @@ export default function Model({ url }: { url: string }) {
       }
     }
     invalidate()
-  }, [enabled, intensity, roughness, envMapIntensity, materialType, textured, invalidate])
+  }, [enabled, intensity, roughness, envMapIntensity, materialType, textured, lit, invalidate])
 
-  return <primitive object={scene} />
+  return (
+    <>
+      <primitive object={scene} />
+      {lit && placement && <Headlight {...placement} />}
+    </>
+  )
 }
 
 MODELS.forEach((m) => useGLTF.preload(m.url))
