@@ -24,10 +24,25 @@ export type ModelEntry = {
   id: string
   label: string
   url: string
+  /** Couleurs unies (nom du matériau → couleur) affichées quand la texture est désactivée. */
+  materialColors?: Record<string, string>
 }
 
 export const MODELS: ModelEntry[] = [
-  { id: 'moto_1', label: 'Moto 1', url: '/models/moto_1/moto_1.glb' },
+  {
+    id: 'moto_1',
+    label: 'Moto 1',
+    url: '/models/moto_1/moto_1.glb',
+    // moto_1_5 est absent : il garde toujours sa texture.
+    materialColors: {
+      moto_1_1: '#B33A3D',
+      moto_1_2: '#353A3F',
+      moto_1_3: '#7A8288',
+      moto_1_4: '#CCA43A',
+      moto_1_6: '#CFCFCF',
+      moto_1_7: '#E7E7E7',
+    },
+  },
   { id: 'moto_3', label: 'Moto 3', url: '/models/moto_3/moto_3.glb' },
   {
     id: 'trone_behanzin',
@@ -137,11 +152,14 @@ function buildMaterial(
   type: MaterialType,
   glass = false,
   envMap?: Texture,
+  flatColor?: string,
 ): Material {
   const base = source as MeshStandardMaterial
-  const map = glass ? null : (base.map ?? null)
+  const map = glass || flatColor ? null : (base.map ?? null)
   if (map) map.colorSpace = SRGBColorSpace
-  const color = base.color
+  const color = flatColor
+    ? new Color(flatColor)
+    : base.color
     ? base.color.clone().lerp(GLASS_TINT, glass ? 0.85 : 0)
     : new Color('#ffffff')
   const common = {
@@ -214,6 +232,7 @@ function buildMaterial(
  * - l'intensité du chrome est réglable dans le panneau « Chrome »
  */
 export default function Model({ url }: { url: string }) {
+  const materialColors = MODELS.find((m) => m.url === url)?.materialColors
   const { scene } = useGLTF(url)
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera as PerspectiveCamera)
@@ -222,12 +241,19 @@ export default function Model({ url }: { url: string }) {
   const invalidate = useThree((s) => s.invalidate)
   const glassEnv = useMemo(() => getStudioEnv(gl), [gl])
 
-  const { type: materialType, wireframe } = useControls('Matériau', {
+  const { type: materialType, textured, wireframe } = useControls('Matériau', {
     type: {
       value: 'MeshPhysicalMaterial' as MaterialType,
       options: [...MATERIAL_TYPES],
       label: 'Type',
       hint: 'Basic = sans lumière · Toon = aplati · Phong = brillance classique · Standard/Physical = PBR (chrome possible)',
+    },
+    textured: {
+      value: true,
+      label: 'Texture',
+      hint: 'Désactivée : affiche les couleurs unies des matériaux',
+      render: (get) =>
+        MODELS.find((m) => m.label === get('Modèle.modelId'))?.materialColors !== undefined,
     },
     wireframe: {
       value: false,
@@ -343,7 +369,8 @@ export default function Model({ url }: { url: string }) {
       if (!source) return
 
       const convert = (material: Material) => {
-        const built = buildMaterial(material, finish, materialType, isGlass, glassEnv)
+        const flatColor = textured ? undefined : materialColors?.[material.name]
+        const built = buildMaterial(material, finish, materialType, isGlass, glassEnv, flatColor)
         builtMaterials.current.push(built)
         if (!isGlass && built instanceof MeshStandardMaterial) {
           pbrMaterials.current.push(built)
@@ -354,7 +381,7 @@ export default function Model({ url }: { url: string }) {
       mesh.material = Array.isArray(source) ? source.map(convert) : convert(source)
     })
     invalidate()
-  }, [scene, materialType, glassEnv, invalidate])
+  }, [scene, materialType, textured, materialColors, glassEnv, invalidate])
 
   // Affichage fil de fer, appliqué à tous les types de matériaux.
   useEffect(() => {
@@ -362,7 +389,7 @@ export default function Model({ url }: { url: string }) {
       ;(material as Material & { wireframe?: boolean }).wireframe = wireframe
     }
     invalidate()
-  }, [wireframe, materialType, invalidate])
+  }, [wireframe, materialType, textured, invalidate])
 
   // Mise à jour en direct des matériaux PBR quand on bouge les curseurs.
   // Chrome désactivé = on retombe sur la peinture satinée (t = 0).
@@ -382,7 +409,7 @@ export default function Model({ url }: { url: string }) {
       }
     }
     invalidate()
-  }, [enabled, intensity, roughness, envMapIntensity, materialType, invalidate])
+  }, [enabled, intensity, roughness, envMapIntensity, materialType, textured, invalidate])
 
   return <primitive object={scene} />
 }
