@@ -27,6 +27,7 @@ export type ModelEntry = {
 }
 
 export const MODELS: ModelEntry[] = [
+  { id: 'moto_1', label: 'Moto 1', url: '/models/moto_1/moto_1.glb' },
   { id: 'moto_3', label: 'Moto 3', url: '/models/moto_3/moto_3.glb' },
   {
     id: 'trone_behanzin',
@@ -45,7 +46,7 @@ export const MODELS: ModelEntry[] = [
   },
 ]
 
-export const DEFAULT_MODEL = MODELS[0]
+export const DEFAULT_MODEL = MODELS.find((m) => m.id === 'moto_3')!
 
 /** Seul le mesh dont le nœud contient « chrom » reçoit la finition chromée. */
 const CHROME_PATTERN = /chrom/i
