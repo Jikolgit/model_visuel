@@ -58,7 +58,7 @@ désactivé par défaut).
 
 | Réglage | Effet |
 |---|---|
-| **Modèle → Choisir** | bascule entre `Moto 3`, `Trône Béhanzin` et `Tricycle` (recadrage automatique de la caméra) |
+| **Modèle → Choisir** | bascule entre `Moto 1`, `Moto 3`, `Trône Béhanzin`, `Tricycle`, `Tricycle VTC` et `Cabine MoMo` (recadrage automatique de la caméra) |
 | **Matériau → Type** | `MeshBasicMaterial`, `MeshStandardMaterial`, `MeshPhysicalMaterial` (défaut), `MeshToonMaterial`, `MeshPhongMaterial` — reconstruit les matériaux à la volée en conservant la texture |
 | **Matériau → Wireframe** | affiche les arêtes du maillage au lieu des surfaces (fonctionne avec tous les types) |
 | **Lumière → Intensité** | multiplie la lumière directionnelle (0 = éteinte, 1 = réglage d'origine, 2 = doublée) |
@@ -90,13 +90,14 @@ la hauteur de la fenêtre.
 
 ## Scène actuelle
 
-Trois modèles sont disponibles, chacun dans son propre dossier :
+Plusieurs modèles sont disponibles, chacun dans son propre dossier :
 
 | Modèle | Fichier | Triangles | Texture |
 |---|---|---|---|
 | Moto 3 | `public/models/moto_3/moto_3.glb` | ~7 900 | palette 99×99 |
 | Trône Béhanzin | `public/models/trone_behanzin/trone_behanzin.glb` | ~31 600 | 1024×1024 |
 | Tricycle | `public/models/tricycle/tricycle.glb` | — | 7 matériaux PBR `doubleSided`, texture PNG 360×225 embarquée |
+| Cabine MoMo | `public/models/cabine_momo/cabine_momo.glb` | — | 3 matériaux PBR avec textures embarquées |
 
 Pour changer la couleur d'un matériau sans repasser par Blender :
 ```bash

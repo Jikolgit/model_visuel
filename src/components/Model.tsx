@@ -72,6 +72,7 @@ export const MODELS: ModelEntry[] = [
     label: 'Tricycle VTC',
     url: '/models/tricycle_vtc/tricycle_vtc.glb',
   },
+  { id: 'cabine_momo', label: 'Cabine MoMo', url: '/models/cabine_momo/cabine_momo.glb' },
 ]
 
 const TAIL_COLOR = '#ff1f1f'
