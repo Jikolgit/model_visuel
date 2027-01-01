@@ -1,22 +1,49 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls, TransformControls } from '@react-three/drei'
 import { button, levaStore, useControls } from 'leva'
-import { Color, DirectionalLight, Euler, Object3D, Vector3 } from 'three'
-import type { Mesh } from 'three'
+import { Color, DirectionalLight, Euler, Object3D, Vector2, Vector3 } from 'three'
+import type { Mesh, PerspectiveCamera } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import Model, { DEFAULT_MODEL, MODELS, type ModelEntry } from './Model'
+
+const VIDEO_WIDTH = 1280
+const VIDEO_HEIGHT = 720
+const VIDEO_FPS = 30
+const VIDEO_BITRATE = 8_000_000
+// H.264/MP4 passe par l'encodeur matériel sur la plupart des PC (beaucoup plus
+// fluide que VP9 logiciel) ; WebM/VP9 reste en secours.
+const VIDEO_MIMES = [
+  'video/mp4;codecs=avc1.42E01E',
+  'video/mp4',
+  'video/webm;codecs=vp9',
+  'video/webm',
+]
+
+type CanvasBackup = {
+  pixelRatio: number
+  width: number
+  height: number
+  aspect: number
+}
 
 type SceneProps = {
   transparentBg: boolean
   onCaptureReady: (capture: () => void) => void
+  onRecordingReady: (start: () => void, stop: () => void) => void
+  onRecordingChange: (recording: boolean) => void
 }
 
 /**
  * Scène studio : le modèle est posé au centre, éclairé par une
  * lumière directionnelle contrôlée par le gizmo, avec une ombre douce.
  */
-export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
+const Scene = memo(function Scene({
+  transparentBg,
+  onCaptureReady,
+  onRecordingReady,
+  onRecordingChange,
+}: SceneProps) {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
   const camera = useThree((state) => state.camera)
@@ -47,6 +74,24 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
     },
     grid: { value: false, label: 'Grille' },
   }, { collapsed: true })
+
+  // Actions sur la vue (panneau « Action »).
+  const { autoRotate, autoRotateSpeed } = useControls('Action', {
+    autoRotate: { value: false, label: 'Rotation automatique' },
+    autoRotateSpeed: {
+      value: 2,
+      min: -10,
+      max: 10,
+      step: 0.1,
+      label: 'Vitesse rotation',
+      render: (get) => get('Action.autoRotate'),
+    },
+  }, { collapsed: true })
+
+  const transparentBgRef = useRef(transparentBg)
+  transparentBgRef.current = transparentBg
+  const selectedIdRef = useRef(selected.id)
+  selectedIdRef.current = selected.id
 
   const {
     intensity,
@@ -177,7 +222,7 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
         const prevBackground = scene.background
         const prevFog = scene.fog
 
-        if (transparentBg) {
+        if (transparentBgRef.current) {
           scene.background = null
           scene.fog = null
         } else {
@@ -195,12 +240,119 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
 
       const link = document.createElement('a')
       link.href = dataUrl
-      link.download = `${selected.id}_${Date.now()}.png`
+      link.download = `${selectedIdRef.current}_${Date.now()}.png`
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
     })
-  }, [camera, gl, onCaptureReady, scene, selected.id, transparentBg])
+  }, [camera, gl, onCaptureReady, scene])
+
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const canvasBackupRef = useRef<CanvasBackup | null>(null)
+  const frameTimerRef = useRef<number | null>(null)
+
+  // Restaure la taille du canvas et l'aspect de la caméra après l'enregistrement.
+  const restoreCanvas = useCallback(() => {
+    const prev = canvasBackupRef.current
+    if (!prev) return
+    gl.setPixelRatio(prev.pixelRatio)
+    gl.setSize(prev.width, prev.height, false)
+    const persp = camera as PerspectiveCamera
+    if ('aspect' in persp) {
+      persp.aspect = prev.aspect
+      persp.updateProjectionMatrix()
+    }
+    gl.render(scene, camera)
+    canvasBackupRef.current = null
+  }, [camera, gl, scene])
+
+  const startRecording = useCallback(() => {
+    if (recorderRef.current) return
+    const canvas = gl.domElement as HTMLCanvasElement
+    const size = gl.getSize(new Vector2())
+    canvasBackupRef.current = {
+      pixelRatio: gl.getPixelRatio(),
+      width: size.x,
+      height: size.y,
+      aspect: (camera as PerspectiveCamera).aspect,
+    }
+
+    // Rendu fixes en 1280x720 pendant l'enregistrement (sans toucher au CSS
+    // du canvas pour ne pas déclencher le ResizeObserver de R3F).
+    gl.setPixelRatio(1)
+    gl.setSize(VIDEO_WIDTH, VIDEO_HEIGHT, false)
+    const persp = camera as PerspectiveCamera
+    if ('aspect' in persp) {
+      persp.aspect = VIDEO_WIDTH / VIDEO_HEIGHT
+      persp.updateProjectionMatrix()
+    }
+    gl.render(scene, camera)
+
+    // captureStream(0) + requestFrame() impose une cadence régulière à 30 fps :
+    // le fichier n'hérite pas des à-coups du rendu (durées de frame variables).
+    const stream = canvas.captureStream(0)
+    const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined
+    const mime = VIDEO_MIMES.find((candidate) => MediaRecorder.isTypeSupported(candidate)) ?? ''
+    const recorder = new MediaRecorder(stream, {
+      ...(mime ? { mimeType: mime } : {}),
+      videoBitsPerSecond: VIDEO_BITRATE,
+    })
+    const extension = mime.startsWith('video/mp4') ? 'mp4' : 'webm'
+    chunksRef.current = []
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunksRef.current.push(event.data)
+    }
+    recorder.onstop = () => {
+      if (frameTimerRef.current !== null) {
+        window.clearInterval(frameTimerRef.current)
+        frameTimerRef.current = null
+      }
+      stream.getTracks().forEach((t) => t.stop())
+      restoreCanvas()
+      const blob = new Blob(chunksRef.current, { type: mime || 'video/webm' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${selectedIdRef.current}_${Date.now()}.${extension}`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      recorderRef.current = null
+      chunksRef.current = []
+      onRecordingChange(false)
+    }
+    recorder.start()
+    // R3F rend déjà la scène en continu : on ne fait que demander une capture
+    // à cadence fixe, sans ajouter un rendu GPU supplémentaire par image.
+    frameTimerRef.current = window.setInterval(() => {
+      track?.requestFrame()
+    }, 1000 / VIDEO_FPS)
+    recorderRef.current = recorder
+    onRecordingChange(true)
+  }, [camera, gl, onRecordingChange, restoreCanvas, scene])
+
+  const stopRecording = useCallback(() => {
+    const recorder = recorderRef.current
+    if (recorder && recorder.state !== 'inactive') recorder.stop()
+  }, [])
+
+  useEffect(() => {
+    onRecordingReady(startRecording, stopRecording)
+  }, [onRecordingReady, startRecording, stopRecording])
+
+  useEffect(() => {
+    return () => {
+      if (frameTimerRef.current !== null) {
+        window.clearInterval(frameTimerRef.current)
+        frameTimerRef.current = null
+      }
+      const recorder = recorderRef.current
+      if (recorder && recorder.state !== 'inactive') recorder.stop()
+      restoreCanvas()
+    }
+  }, [restoreCanvas])
 
   const lightRef = useRef<DirectionalLight>(null!)
   const [sourceMesh, setSourceMesh] = useState<Mesh | null>(null)
@@ -407,7 +559,11 @@ export default function Scene({ transparentBg, onCaptureReady }: SceneProps) {
         minPolarAngle={0.05}
         maxPolarAngle={Math.PI / 2 - 0.01}
         enableDamping
+        autoRotate={autoRotate}
+        autoRotateSpeed={autoRotateSpeed}
       />
     </>
   )
-}
+})
+
+export default Scene

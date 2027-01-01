@@ -10,6 +10,7 @@ const PANELS = [
   { folder: 'Studio', title: 'Studio' },
   { folder: 'Affichage', title: 'Affichage' },
   { folder: 'Options', title: 'Options' },
+  { folder: 'Action', title: 'Action' },
 ]
 
 /** Redessine la barre à chaque changement du store (réglages, gizmo, changement de modèle). */

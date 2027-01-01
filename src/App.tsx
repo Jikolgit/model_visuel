@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { Leva } from 'leva'
 import { useProgress } from '@react-three/drei'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Scene from './components/Scene'
 import Sidebar from './components/Sidebar'
 
@@ -22,37 +22,77 @@ function LoadingScreen() {
   )
 }
 
+function formatTime(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+/** Composant isolé : le tick du chronomètre ne re-rend jamais App ni la scène. */
+function RecordingTimer({ active }: { active: boolean }) {
+  const [seconds, setSeconds] = useState(0)
+
+  useEffect(() => {
+    if (!active) {
+      setSeconds(0)
+      return
+    }
+    const start = Date.now()
+    setSeconds(0)
+    const id = window.setInterval(() => {
+      setSeconds(Math.floor((Date.now() - start) / 1000))
+    }, 250)
+    return () => window.clearInterval(id)
+  }, [active])
+
+  if (!active) return null
+  return (
+    <div className="recording-timer" aria-live="polite">
+      <span className="recording-dot" aria-hidden="true" />
+      {formatTime(seconds)}
+    </div>
+  )
+}
+
+// Références stables : évite de reconfigurer le Canvas à chaque rendu de App.
+const CAMERA_CONFIG = { position: [3.2, 1.9, 3.6] as [number, number, number], fov: 42 }
+const GL_CONFIG = { preserveDrawingBuffer: true, alpha: true }
+
 export default function App() {
   const [transparentBg, setTransparentBg] = useState(true)
   const [capture, setCapture] = useState<(() => void) | null>(null)
+  const [recordControls, setRecordControls] = useState<{ start: () => void; stop: () => void } | null>(null)
+  const [recording, setRecording] = useState(false)
+
   const registerCapture = useCallback((handler: () => void) => {
     setCapture(() => handler)
   }, [])
 
+  const registerRecording = useCallback((start: () => void, stop: () => void) => {
+    setRecordControls({ start, stop })
+  }, [])
+
+  const handleRecordingChange = useCallback((value: boolean) => {
+    setRecording(value)
+  }, [])
+
   return (
     <div className="app">
-      <main className="viewport">
-        <Canvas
-          flat
-          shadows="percentage"
-          dpr={[1, 2]}
-          camera={{ position: [3.2, 1.9, 3.6], fov: 42 }}
-          gl={{ preserveDrawingBuffer: true, alpha: true }}
-        >
-          <Scene transparentBg={transparentBg} onCaptureReady={registerCapture} />
+      <main className={`viewport${recording ? ' is-recording' : ''}`}>
+        <Canvas flat shadows="percentage" dpr={[1, 2]} camera={CAMERA_CONFIG} gl={GL_CONFIG}>
+          <Scene
+            transparentBg={transparentBg}
+            onCaptureReady={registerCapture}
+            onRecordingReady={registerRecording}
+            onRecordingChange={handleRecordingChange}
+          />
         </Canvas>
 
-        <header className="topbar">
-          <div className="brand">
-            <span className="brand-dot" />
-            Model&nbsp;Visuel
-          </div>
-          <span className="tag">Aperçu 3D interactif</span>
-        </header>
+        <RecordingTimer active={recording} />
 
         <LoadingScreen />
 
-        <div className="capture-controls" aria-label="Capture PNG">
+        <div className="capture-controls" aria-label="Capture et enregistrement">
           <button
             type="button"
             className="capture-button"
@@ -74,6 +114,22 @@ export default function App() {
               <circle className="camera-small-lens" cx="102" cy="388" r="30" />
             </svg>
           </button>
+
+          <button
+            type="button"
+            className="record-button"
+            onClick={() => {
+              if (recording) recordControls?.stop()
+              else recordControls?.start()
+            }}
+            aria-label={recording ? "Arrêter l'enregistrement" : 'Enregistrer une vidéo'}
+            title={recording ? "Arrêter l'enregistrement" : 'Enregistrer une vidéo'}
+            aria-pressed={recording}
+            disabled={!recordControls}
+          >
+            <img src={recording ? '/stop.png' : '/play.png'} alt="" aria-hidden="true" />
+          </button>
+
           <label className="capture-transparent">
             <input
               type="checkbox"

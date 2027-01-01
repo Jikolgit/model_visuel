@@ -34,7 +34,7 @@ Le site est servi sur http://localhost:5173.
 index.html
 public/
   models/
-    moto_3/moto_3.glb                 modèle autonome (texture embarquée)
+    moto_2/moto_2.glb                 modèle autonome (texture embarquée)
     trone_behanzin/trone_behanzin.glb  idem
     tricycle/tricycle.glb              idem
 scripts/
@@ -58,7 +58,7 @@ désactivé par défaut).
 
 | Réglage | Effet |
 |---|---|
-| **Modèle → Choisir** | bascule entre `Moto 1`, `Moto 3`, `Trône Béhanzin`, `Tricycle`, `Tricycle VTC` et `Cabine MoMo` (recadrage automatique de la caméra) |
+| **Modèle → Choisir** | bascule entre `Moto 1`, `Moto 2`, `Trône Béhanzin`, `Tricycle`, `Tricycle VTC`, `Cabine MoMo` et `Parassol` (recadrage automatique de la caméra) |
 | **Matériau → Type** | `MeshBasicMaterial`, `MeshStandardMaterial`, `MeshPhysicalMaterial` (défaut), `MeshToonMaterial`, `MeshPhongMaterial` — reconstruit les matériaux à la volée en conservant la texture |
 | **Matériau → Wireframe** | affiche les arêtes du maillage au lieu des surfaces (fonctionne avec tous les types) |
 | **Lumière → Intensité** | multiplie la lumière directionnelle (0 = éteinte, 1 = réglage d'origine, 2 = doublée) |
@@ -94,10 +94,11 @@ Plusieurs modèles sont disponibles, chacun dans son propre dossier :
 
 | Modèle | Fichier | Triangles | Texture |
 |---|---|---|---|
-| Moto 3 | `public/models/moto_3/moto_3.glb` | ~7 900 | palette 99×99 |
+| Moto 2 | `public/models/moto_2/moto_2.glb` | — | 6 matériaux PBR, texture 512×512 embarquée |
 | Trône Béhanzin | `public/models/trone_behanzin/trone_behanzin.glb` | ~31 600 | 1024×1024 |
 | Tricycle | `public/models/tricycle/tricycle.glb` | — | 7 matériaux PBR `doubleSided`, texture PNG 360×225 embarquée |
 | Cabine MoMo | `public/models/cabine_momo/cabine_momo.glb` | — | 3 matériaux PBR avec textures embarquées |
+| Parassol | `public/models/parassol/parassol.glb` | — | 3 matériaux PBR (couleurs unies) |
 
 Pour changer la couleur d'un matériau sans repasser par Blender :
 ```bash
@@ -119,8 +120,8 @@ blender --background --factory-startup --python scripts/pack_texture.py -- <sour
 ```
 
 La finition est appliquée **par mesh** :
-- `moto_3_body_chrom` → **chrome verni** (`MeshPhysicalMaterial` : `metalness 0.95`,
-  `roughness 0.1`, `clearcoat 1`, `clearcoatRoughness 0.03`)
+- `*_chrom` (ex. `moto_3_body_chrom`) → **chrome verni** (`MeshPhysicalMaterial` :
+  `metalness 0.95`, `roughness 0.1`, `clearcoat 1`, `clearcoatRoughness 0.03`)
 - `*_glass` / `vitre` / `window` (ex. `tricycle_glass`) → **verre translucide**
   (`opacity 0.28`, teinte claire, brillant, sans ombre portée opaque, indépendant
   du réglage chrome)

@@ -22,7 +22,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Material, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { TorchGlow } from './Headlight'
+import { TorchGlow, type GlowLamp } from './Headlight'
 
 export type ModelEntry = {
   id: string
@@ -56,7 +56,14 @@ export const MODELS: ModelEntry[] = [
       moto_1_7: '#E7E7E7',
     },
   },
-  { id: 'moto_3', label: 'Moto 3', url: '/models/moto_3/moto_3.glb' },
+  {
+    id: 'moto_2',
+    label: 'Moto 2',
+    url: '/models/moto_2/moto_2.glb',
+    headlight: /front/i, // lentille moto_2_front_lamp + cône moto_2_front_light
+    taillight: /back/i, // lentille moto_2_back_lamp + cône moto_2_back_light
+    signals: /clignontant/i, // moto_2_clignontant + cône moto_2_clignontant_light
+  },
   {
     id: 'trone_behanzin',
     label: 'Trône Béhanzin',
@@ -73,6 +80,7 @@ export const MODELS: ModelEntry[] = [
     url: '/models/tricycle_vtc/tricycle_vtc.glb',
   },
   { id: 'cabine_momo', label: 'Cabine MoMo', url: '/models/cabine_momo/cabine_momo.glb' },
+  { id: 'parassol', label: 'Parassol', url: '/models/parassol/parassol.glb' },
 ]
 
 const TAIL_COLOR = '#ff1f1f'
@@ -102,7 +110,7 @@ function blinkLevel(elapsed: number) {
 const selectedEntry = (get: (path: string) => unknown) =>
   MODELS.find((m) => m.label === get('Modèle.modelId'))
 
-export const DEFAULT_MODEL = MODELS.find((m) => m.id === 'moto_3')!
+export const DEFAULT_MODEL = MODELS.find((m) => m.id === 'moto_2')!
 
 /** Seul le mesh dont le nœud contient « chrom » reçoit la finition chromée. */
 const CHROME_PATTERN = /chrom/i
@@ -649,6 +657,7 @@ export default function Model({ url }: { url: string }) {
           cone={signalCone}
           origin={lamps.signalSource.position}
           direction={lamps.signalSource.direction}
+          lamps={lamps.signalLamps ?? undefined}
           color={SIGNAL_COLOR}
           strength={signalGlow}
           length={signalGlowLength}
@@ -680,6 +689,44 @@ function detachCones(scene: Object3D): { name: string; geometry: BufferGeometry 
     })
   }
   return scene.userData.cones
+}
+
+/**
+ * Détecte les feux distincts d'un même mesh (ex. les 4 clignotants avant/arrière
+ * de moto_2). Renvoie null s'il n'y a qu'un seul feu ou des feux très proches.
+ */
+function signalLampOrigins(blinkers: Object3D | undefined, backward: Vector3): GlowLamp[] | null {
+  if (!blinkers) return null
+  const pts: Vector3[] = []
+  blinkers.traverse((object) => {
+    const mesh = object as Mesh
+    if (!mesh.isMesh || mesh.userData.isSignalGlow) return
+    const position = mesh.geometry.getAttribute('position')
+    for (let i = 0; i < position.count; i++) {
+      pts.push(new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld))
+    }
+  })
+  if (pts.length === 0) return null
+
+  const groups = new Map<string, Vector3[]>()
+  for (const p of pts) {
+    const key = `${Math.round(p.z * 10)}_${p.x < 0 ? 'L' : 'R'}`
+    const list = groups.get(key)
+    if (list) list.push(p)
+    else groups.set(key, [p])
+  }
+  const centers = Array.from(groups.values()).map(
+    (list) => new Box3().setFromPoints(list).getCenter(new Vector3()),
+  )
+  const zs = centers.map((c) => c.z)
+  const minZ = Math.min(...zs)
+  const maxZ = Math.max(...zs)
+  if (maxZ - minZ < 0.3) return null
+  const midZ = (minZ + maxZ) / 2
+  return centers.map((c) => ({
+    position: c,
+    direction: backward.clone().multiplyScalar(c.z >= midZ ? 1 : -1),
+  }))
 }
 
 /**
@@ -745,6 +792,7 @@ function locateLamps(scene: Object3D, headlight?: RegExp, taillight?: RegExp, si
     head,
     tailSource: rearFace(rear),
     signalSource: rearFace(blinkers),
+    signalLamps: signalLampOrigins(blinkers, backward),
   }
 }
 

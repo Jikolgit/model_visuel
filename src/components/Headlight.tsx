@@ -64,12 +64,63 @@ function coneAlongGeometry(cone: BufferGeometry, origin: Vector3, direction: Vec
   return copy
 }
 
+export type GlowLamp = { position: Vector3; direction: Vector3 }
+
+/**
+ * Pour un cône regroupant plusieurs feux éloignés (ex. 4 clignotants), chaque
+ * sommet est rattaché au feu le plus proche : la portée s'applique autour de
+ * chaque feu, sans décaler les autres.
+ */
+function multiLampGlowGeometry(cone: BufferGeometry, lamps: GlowLamp[], length: number) {
+  const copy = cone.clone()
+  const position = copy.getAttribute('position')
+  const v = new Vector3()
+  const nearest = new Int32Array(position.count)
+  const distances = new Float32Array(position.count)
+  const maxDist = lamps.map(() => 0.001)
+
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position, i)
+    let best = 0
+    let bestSq = Infinity
+    for (let j = 0; j < lamps.length; j++) {
+      const sq = v.distanceToSquared(lamps[j].position)
+      if (sq < bestSq) {
+        bestSq = sq
+        best = j
+      }
+    }
+    const d = Math.max(v.clone().sub(lamps[best].position).dot(lamps[best].direction), 0)
+    nearest[i] = best
+    distances[i] = d
+    if (d > maxDist[best]) maxDist[best] = d
+  }
+
+  const along = new Float32Array(position.count)
+  for (let i = 0; i < position.count; i++) {
+    const lamp = lamps[nearest[i]]
+    const shift = distances[i] * (length - 1)
+    position.setXYZ(
+      i,
+      position.getX(i) + lamp.direction.x * shift,
+      position.getY(i) + lamp.direction.y * shift,
+      position.getZ(i) + lamp.direction.z * shift,
+    )
+    along[i] = 1 - Math.min(distances[i] / maxDist[nearest[i]], 1)
+  }
+  position.needsUpdate = true
+  copy.setAttribute('along', new Float32BufferAttribute(along, 1))
+  return copy
+}
+
 type TorchGlowProps = {
   /** Cône modélisé dans Blender (`*_light`), en coordonnées de la scène. */
   cone: BufferGeometry
   /** Point de départ de la lumière et direction dans laquelle elle part. */
   origin: Vector3
   direction: Vector3
+  /** Plusieurs feux distincts dans un même cône (clignotants avant/arrière). */
+  lamps?: GlowLamp[]
   color: string
   strength: number
   /** 1 = longueur du cône modélisé. */
@@ -83,14 +134,18 @@ export function TorchGlow({
   cone,
   origin,
   direction,
+  lamps,
   color,
   strength,
   length = 1,
   level,
 }: TorchGlowProps) {
   const geometry = useMemo(
-    () => coneAlongGeometry(cone, origin, direction),
-    [cone, origin, direction],
+    () =>
+      lamps
+        ? multiLampGlowGeometry(cone, lamps, length)
+        : coneAlongGeometry(cone, origin, direction),
+    [cone, origin, direction, lamps, length],
   )
   const material = useMemo(() => torchGlowMaterial(color), [color])
   useEffect(() => () => geometry.dispose(), [geometry])
@@ -99,6 +154,8 @@ export function TorchGlow({
   useFrame(() => {
     if (level) material.uniforms.strength.value = strength * level.current
   })
+
+  if (lamps) return <mesh geometry={geometry} material={material} />
 
   return (
     <group position={origin}>
