@@ -86,7 +86,9 @@ la hauteur de la fenêtre.
 | Chrome → Rugosité | netteté des reflets (plus bas = miroir) |
 | Chrome → Reflets | intensité de la carte d'environnement |
 | **Bouton caméra (coin inférieur gauche)** | télécharge un PNG du rendu courant (`<id_modele>_<horodatage>.png`) |
-| **Checkbox Fond transparent** | masque le fond gris pendant l'export (PNG transparent, idéal CGTrader) |
+| **Enregistrement → Fond transparent** | masque le fond gris pendant l'export PNG (idéal CGTrader) |
+| **Enregistrement → Enregistrement HD** | vidéo fixe 1280×720 (16/9) ; désactivé = taille de la fenêtre |
+| **Bouton vidéo (à côté de la photo)** | `play.png` → démarre + chronomètre en haut, `stop.png` → arrête et télécharge la vidéo (MP4/H.264) |
 
 ## Scène actuelle
 

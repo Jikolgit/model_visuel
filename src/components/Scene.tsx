@@ -28,7 +28,6 @@ type CanvasBackup = {
 }
 
 type SceneProps = {
-  transparentBg: boolean
   onCaptureReady: (capture: () => void) => void
   onRecordingReady: (start: () => void, stop: () => void) => void
   onRecordingChange: (recording: boolean) => void
@@ -39,7 +38,6 @@ type SceneProps = {
  * lumière directionnelle contrôlée par le gizmo, avec une ombre douce.
  */
 const Scene = memo(function Scene({
-  transparentBg,
   onCaptureReady,
   onRecordingReady,
   onRecordingChange,
@@ -88,8 +86,20 @@ const Scene = memo(function Scene({
     },
   }, { collapsed: true })
 
+  // Capture et enregistrement : panneau « Enregistrement » de la barre latérale.
+  const { transparentBg, recordHd } = useControls('Enregistrement', {
+    transparentBg: { value: true, label: 'Fond transparent' },
+    recordHd: {
+      value: true,
+      label: 'Enregistrement HD',
+      hint: '1280×720 (16/9) ; désactivé = taille de la fenêtre',
+    },
+  }, { collapsed: true })
+
   const transparentBgRef = useRef(transparentBg)
   transparentBgRef.current = transparentBg
+  const recordHdRef = useRef(recordHd)
+  recordHdRef.current = recordHd
   const selectedIdRef = useRef(selected.id)
   selectedIdRef.current = selected.id
 
@@ -278,13 +288,14 @@ const Scene = memo(function Scene({
       aspect: (camera as PerspectiveCamera).aspect,
     }
 
-    // Rendu fixes en 1280x720 pendant l'enregistrement (sans toucher au CSS
-    // du canvas pour ne pas déclencher le ResizeObserver de R3F).
+    // En HD, rendu fixe en 1280x720 ; sinon on garde la taille de la fenêtre.
+    // Dans les deux cas le CSS du canvas n'est pas touché (pas de ResizeObserver R3F).
+    const hd = recordHdRef.current
     gl.setPixelRatio(1)
-    gl.setSize(VIDEO_WIDTH, VIDEO_HEIGHT, false)
+    gl.setSize(hd ? VIDEO_WIDTH : size.x, hd ? VIDEO_HEIGHT : size.y, false)
     const persp = camera as PerspectiveCamera
     if ('aspect' in persp) {
-      persp.aspect = VIDEO_WIDTH / VIDEO_HEIGHT
+      persp.aspect = hd ? VIDEO_WIDTH / VIDEO_HEIGHT : (canvasBackupRef.current?.aspect ?? persp.aspect)
       persp.updateProjectionMatrix()
     }
     gl.render(scene, camera)

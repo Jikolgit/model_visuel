@@ -59,7 +59,6 @@ const CAMERA_CONFIG = { position: [3.2, 1.9, 3.6] as [number, number, number], f
 const GL_CONFIG = { preserveDrawingBuffer: true, alpha: true }
 
 export default function App() {
-  const [transparentBg, setTransparentBg] = useState(true)
   const [capture, setCapture] = useState<(() => void) | null>(null)
   const [recordControls, setRecordControls] = useState<{ start: () => void; stop: () => void } | null>(null)
   const [recording, setRecording] = useState(false)
@@ -81,7 +80,6 @@ export default function App() {
       <main className={`viewport${recording ? ' is-recording' : ''}`}>
         <Canvas flat shadows="percentage" dpr={[1, 2]} camera={CAMERA_CONFIG} gl={GL_CONFIG}>
           <Scene
-            transparentBg={transparentBg}
             onCaptureReady={registerCapture}
             onRecordingReady={registerRecording}
             onRecordingChange={handleRecordingChange}
@@ -129,15 +127,6 @@ export default function App() {
           >
             <img src={recording ? '/stop.png' : '/play.png'} alt="" aria-hidden="true" />
           </button>
-
-          <label className="capture-transparent">
-            <input
-              type="checkbox"
-              checked={transparentBg}
-              onChange={(event) => setTransparentBg(event.target.checked)}
-            />
-            <span>Fond transparent</span>
-          </label>
         </div>
       </main>
 
