@@ -69,6 +69,13 @@ export const MODELS: ModelEntry[] = [
     label: 'Trône Béhanzin',
     url: '/models/trone_behanzin/trone_behanzin.glb',
   },
+  { id: 'statue_guezo', label: 'Statue Guézo', url: '/models/statues_guezo/statues_guezo_glb.glb' },
+  { id: 'statue_glele', label: 'Statue Glèlè', url: '/models/statue_glele/statue_glele_glb.glb' },
+  {
+    id: 'statue_behanzin',
+    label: 'Statue Béhanzin',
+    url: '/models/statue_behanzin/statues_behanzin_glb.glb',
+  },
   {
     id: 'tricycle',
     label: 'Tricycle',
